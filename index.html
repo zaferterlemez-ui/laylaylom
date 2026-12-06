@@ -1777,8 +1777,11 @@ function showToast(msg){
     loading.textContent = "Yazıyor...";
     messages.appendChild(loading);
 
-    try {
-      const res = await fetch("https://supabase.co", {
+        try {
+      const projeId = "bauafpgkryxbtijqwmpi";
+      const hedefAdres = "https://" + projeId + ".supabase.co/functions/v1/ai-chat";
+
+      const res = await fetch(hedefAdres, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: text })
@@ -1795,6 +1798,7 @@ function showToast(msg){
     messages.scrollTop = messages.scrollHeight;
   }
 </script>
+
 <!-- ZT ASISTAN BITIS -->
 </body>
 </html>
