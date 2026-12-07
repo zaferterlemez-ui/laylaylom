@@ -2035,10 +2035,10 @@ ${buildZTCatalogContext()}`;
 function getZTFallbackReply(userText){
   const q = userText.toLowerCase();
   if (q.includes("teslim") || q.includes("kargo") || q.includes("nerede")){
-    return "Kargo yok; ürünleri **iş yerinde elden** teslim ediyoruz. Sepetten WhatsApp mesajını gönderdikten sonra ürünün senin için ayrılır ve iş yerinde buluşup teslim edilir.";
+    return "Kargo yok; ürünleri **elden** teslim ediyoruz. Sepetten WhatsApp mesajını gönderdikten sonra ürünün senin için ayrılır ve  teslim edilir.";
   }
   if (q.includes("güven") || q.includes("nasıl işliyor")){
-    return "Bu vitrin kendi **iş yerimizdeki çalışma arkadaşlarımıza** özel hazırlandı. Kargo bekleme veya bilinmeyen satıcı riski olmadan ürünleri iş yerinde elden  teslim alabilirsin.";
+    return "Bu vitrin kendi **çalışma arkadaşlarımıza** özel hazırlandı. Kargo bekleme veya bilinmeyen satıcı riski olmadan ürünleri elden  teslim alabilirsin.";
   }
   if (q.includes("ödeme") || q.includes("para") || q.includes("kapıda")){
     return "Ödeme detayları maaşda ödeme , ikramiyeli ayda ödeme , taksitle ödeme ve diğer tarafta ödeme seçeneklerinden istediğinizi seçebilirsiniz.";
