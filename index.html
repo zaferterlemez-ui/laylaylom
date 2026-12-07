@@ -1910,6 +1910,208 @@ function showToast(msg){
   }
 
 </script>
+  <!-- ZT ASISTAN WIDGET -->
+<div id="ztChatBox" style="display:none;position:fixed;bottom:20px;right:20px;width:min(380px,calc(100vw - 32px));max-height:540px;background:#FFFDF8;border:1px solid #DCD5C4;border-radius:18px;box-shadow:0 18px 42px rgba(43,36,29,.22);z-index:95;flex-direction:column;overflow:hidden;">
+  <div style="background:#2B241D;color:#FFFDF8;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;">
+    <div>
+      <div style="font-weight:700;font-size:15px;">✨ ZT Asistan</div>
+      <div style="font-size:11px;opacity:.8;">İş Yeri Katalog Yardımcısı</div>
+    </div>
+    <button type="button" onclick="toggleZTChat(false)" style="background:none;color:#FFFDF8;font-size:18px;padding:4px 8px;">✕</button>
+  </div>
+
+  <div id="ztChatMessages" style="flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;max-height:310px;font-size:13.5px;line-height:1.45;"></div>
+
+  <div id="ztQuickReplies" style="padding:8px 14px;display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid #ECE6D8;background:#FAF7F0;"></div>
+
+  <form onsubmit="handleZTSubmit(event)" style="display:flex;gap:8px;padding:10px 14px;border-top:1px solid #DCD5C4;background:#FFFDF8;">
+    <input id="ztChatInput" type="text" placeholder="Sorunu yaz..." autocomplete="off" style="flex:1;padding:10px 12px;border:1px solid #DCD5C4;border-radius:10px;font-family:inherit;font-size:13.5px;">
+    <button type="submit" style="background:#C1443C;color:#fff;padding:0 16px;border-radius:10px;font-weight:600;font-size:13px;">Gönder</button>
+  </form>
+</div>
+
+<script>
+// ============ ZT ASISTAN (İŞ YERİ MODELİ) ============
+const ZT_GEMINI_API_KEY = "BURAYA_GEMINI_API_KEY_YAZ";
+
+const ZT_QUICK_REPLIES = [
+  { label: "🤝 Nasıl Teslim Alırım?", msg: "Ürünleri nasıl ve nerede teslim alabilirim?" },
+  { label: "🛡️ Güvenilir mi?", msg: "Sistem nasıl işliyor, güvenilir mi?" },
+  { label: "📲 Nasıl Sipariş Verilir?", msg: "Beğendiğim ürünü nasıl sipariş verebilirim?" },
+  { label: "💳 Ödeme Nasıl Yapılır?", msg: "Ödemeyi ne zaman ve nasıl yapıyoruz?" },
+  { label: "📦 Stoktaki Ürünler", msg: "Şu an katalogda hangi ürünler ve fiyatlar var?" },
+  { label: "🗳️ Ürün İsteği Yap", msg: "Katalogda olmayan bir ürünü nasıl talep edebilirim?" }
+];
+
+let ztHistory = [];
+let ztInitialized = false;
+
+function toggleZTChat(forceState){
+  const box = document.getElementById("ztChatBox");
+  if (!box) return;
+  const nextOpen = typeof forceState === "boolean" ? forceState : (box.style.display === "none" || box.style.display === "");
+  box.style.display = nextOpen ? "flex" : "none";
+
+  if (nextOpen && !ztInitialized){
+    ztInitialized = true;
+    renderZTQuickReplies();
+    appendZTMessage(
+      "bot",
+      "Merhaba! Ben **ZT Asistan**. İş yerimizdeki arkadaşlarımıza özel hazırladığımız bu katalogda; teslimat, ödeme, stoktaki ürünler veya ürün taleplerin hakkında yardımcı olabilirim."
+    );
+  }
+  if (nextOpen){
+    setTimeout(() => document.getElementById("ztChatInput")?.focus(), 60);
+  }
+}
+
+function renderZTQuickReplies(){
+  const wrap = document.getElementById("ztQuickReplies");
+  if (!wrap) return;
+  wrap.innerHTML = ZT_QUICK_REPLIES.map((item, idx) =>
+    `<button type="button" data-zt-idx="${idx}" style="background:#FFFDF8;border:1px solid #DCD5C4;color:#2B241D;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:600;cursor:pointer;">${item.label}</button>`
+  ).join("");
+
+  wrap.querySelectorAll("button[data-zt-idx]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const item = ZT_QUICK_REPLIES[Number(btn.dataset.ztIdx)];
+      if (item) sendZTMessage(item.msg);
+    });
+  });
+}
+
+function formatZTText(raw){
+  return escapeHtml(raw)
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\n/g, "<br>");
+}
+
+function appendZTMessage(sender, text, isTyping = false){
+  const list = document.getElementById("ztChatMessages");
+  if (!list) return null;
+  const row = document.createElement("div");
+  const isUser = sender === "user";
+  row.style.alignSelf = isUser ? "flex-end" : "flex-start";
+  row.style.maxWidth = "86%";
+  row.style.background = isUser ? "#2B241D" : "#F3EFE4";
+  row.style.color = isUser ? "#FFFDF8" : "#2B241D";
+  row.style.padding = "10px 13px";
+  row.style.borderRadius = isUser ? "14px 14px 4px 14px" : "14px 14px 14px 4px";
+  row.innerHTML = isTyping ? "<em>Yanıt hazırlanıyor…</em>" : formatZTText(text);
+  list.appendChild(row);
+  list.scrollTop = list.scrollHeight;
+  return row;
+}
+
+function buildZTCatalogContext(){
+  if (!Array.isArray(products) || !products.length){
+    return "Katalogda şu an yüklü ürün listesi bulunmuyor.";
+  }
+  return products.slice(0, 40).map(p => {
+    const stockTxt = typeof p.stock === "number" ? (p.stock > 0 ? `Stok: ${p.stock}` : "Tükendi") : "";
+    return `- ${p.name} (${p.category || "Genel"}): ${p.price} ₺ ${stockTxt ? "[" + stockTxt + "]" : ""}`.trim();
+  }).join("\n");
+}
+
+function buildZTSystemPrompt(){
+  return `Sen "ztconsept" mağazasının yapay zeka asistanı ZT Asistan'sın.
+Bu katalog, aynı iş yerindeki 170 kişilik çalışma arkadaş grubuna özel oluşturulmuştur. Ürünler uygun fiyatla sunulur, kargo yoktur ve teslimat doğrudan iş yerinde elden yapılır.
+
+Temel Kurallar:
+- Teslimat: Kargo yoktur, kargo ücreti veya bekleme süresi bulunmaz. Sipariş edilen ürünler iş yerinde yüz yüze, elden teslim edilir.
+- Güven: Site kendi iş yerimizdeki çalışma arkadaşlarımıza özeldir. Ürünler iş yerinde görerek ve kontrol ederek teslim alınır; yabancı bir e-ticaret sitesi değildir.
+- Sipariş Akışı: Sepete ürün eklenip "WhatsApp'tan Sipariş Ver" butonuna basılır. Hazırlanan mesaj WhatsApp üzerinden iletilir, ürün ayrılır ve iş yerinde teslim edilir.
+- Ödeme: Sipariş WhatsApp üzerinden teyitleştikten sonra iş yerinde teslimat sırasında veya anlaşılan şekilde yapılır.
+- Ürün İstekleri: Katalogda olmayan veya iş yerinde getirilmesini istenen ürünler için sayfadaki "Hangi Ürünü Görmek İstersin?" bölümündeki oylamaya katılabilir veya WhatsApp'tan istek iletebilirler.
+
+Yanıt Tarzı:
+1. Samimi, kısa (en fazla 3-4 cümle veya kısa maddeler), net ve güven verici yaz.
+2. Asla "Şu an yanıt veremiyorum" gibi boş bir hataya düşme; emin olmadığın bir stok veya özel anlaşma sorusunda WhatsApp üzerinden doğrudan teyit alınmasını söyle.
+
+Güncel Katalog Özeti:
+${buildZTCatalogContext()}`;
+}
+
+function getZTFallbackReply(userText){
+  const q = userText.toLowerCase();
+  if (q.includes("teslim") || q.includes("kargo") || q.includes("nerede")){
+    return "Kargo yok; ürünleri **iş yerinde elden** teslim ediyoruz. Sepetten WhatsApp mesajını gönderdikten sonra ürünün senin için ayrılır ve iş yerinde buluşup teslim edilir.";
+  }
+  if (q.includes("güven") || q.includes("nasıl işliyor")){
+    return "Bu vitrin kendi **iş yerimizdeki çalışma arkadaşlarımıza** özel hazırlandı. Kargo bekleme veya bilinmeyen satıcı riski olmadan ürünleri iş yerinde görerek teslim alabilirsin.";
+  }
+  if (q.includes("ödeme") || q.includes("para") || q.includes("kapıda")){
+    return "Ödeme detaylarını WhatsApp'tan mesajını gönderdikten sonra netleştiriyoruz; ürünleri iş yerinde teslim alırken kolayca halledebiliriz.";
+  }
+  if (q.includes("istek") || q.includes("öner") || q.includes("getir")){
+    return "İstediğin ürünü sayfadaki **Hangi Ürünü Görmek İstersin?** oylamasına ekleyebilir veya WhatsApp'tan bize yazabilirsin; talepleri önceliklendiriyoruz.";
+  }
+  return "Bu konuda en net bilgiyi WhatsApp üzerinden hemen verebilirim. İstersen ürünü sepete ekleyip WhatsApp'tan yazabilir veya **Nasıl Teslim Alırım?** / **Güvenilir mi?** seçeneklerine tıklayabilirsin.";
+}
+
+async function callGeminiForZT(promptText){
+  if (!ZT_GEMINI_API_KEY || ZT_GEMINI_API_KEY.startsWith("BURAYA_")){
+    return getZTFallbackReply(promptText);
+  }
+
+  const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+  const contents = [
+    ...ztHistory.slice(-8),
+    { role: "user", parts: [{ text: promptText }] }
+  ];
+
+  for (const model of models){
+    try{
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(ZT_GEMINI_API_KEY)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: buildZTSystemPrompt() }] },
+            contents,
+            generationConfig: {
+              temperature: 0.5,
+              maxOutputTokens: 320
+            }
+          })
+        }
+      );
+      if (!res.ok) continue;
+      const data = await res.json();
+      const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim();
+      if (reply) return reply;
+    }catch(err){
+      console.warn("ZT Asistan model denemesi başarısız:", model, err);
+    }
+  }
+  return getZTFallbackReply(promptText);
+}
+
+async function sendZTMessage(text){
+  const clean = (text || "").trim();
+  if (!clean) return;
+
+  appendZTMessage("user", clean);
+  const typingNode = appendZTMessage("bot", "", true);
+
+  const reply = await callGeminiForZT(clean);
+  if (typingNode) typingNode.remove();
+  appendZTMessage("bot", reply);
+
+  ztHistory.push({ role: "user", parts: [{ text: clean }] });
+  ztHistory.push({ role: "model", parts: [{ text: reply }] });
+}
+
+function handleZTSubmit(e){
+  e.preventDefault();
+  const input = document.getElementById("ztChatInput");
+  if (!input) return;
+  const val = input.value;
+  input.value = "";
+  sendZTMessage(val);
+}
+</script>
 
 <!-- ZT ASISTAN BITIS -->
 </body>
