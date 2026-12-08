@@ -2678,6 +2678,165 @@ document.addEventListener("DOMContentLoaded", function() {
       } catch {
         yukleniyor.innerText = "Şu an yanıt oluşturamıyorum, WhatsApp hattımızdan bize ulaşabilirsiniz.";
       }
+    }<style>
+  .zt-direkt-istek-kutu { background: #FFFDF8; border: 1px solid #DCD5C4; border-radius: 14px; padding: 14px; margin: 10px 0 14px 0; box-shadow: 0 4px 12px rgba(43,36,29,0.06); }
+  .zt-direkt-istek-kutu h5 { margin: 0 0 8px 0; font-family: 'Fraunces', serif; font-size: 15px; color: #2B241D; }
+  .zt-istek-onizleme { display: flex; align-items: center; gap: 12px; background: #EDE9DE; padding: 10px; border-radius: 10px; margin-bottom: 10px; }
+  .zt-istek-onizleme img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; background: #fff; border: 1px solid #DCD5C4; flex-shrink: 0; }
+  .zt-istek-input { width: 100%; padding: 10px 12px; border: 1px solid #DCD5C4; border-radius: 8px; font-size: 13px; margin-bottom: 8px; font-family: 'Work Sans', sans-serif; background: #fff; color: #2B241D; }
+  .zt-istek-gonder-btn { width: 100%; background: #C1443C; color: #fff; padding: 10px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; border: none; }
+</style>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  let aramaZamanlayici = null;
+  const VARSAYILAN_IKON = "data:image/svg+xml;utf8,%3Csvg xmlns='http://w3.org' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23FFFDF8'/%3E%3Ctext x='50' y='58' font-size='42' text-anchor='middle'%3E🛍️%3C/text%3E%3C/svg%3E";
+
+  function sagAltButonuGizle() {
+    document.querySelectorAll('button, div, a').forEach(el => {
+      if (getComputedStyle(el).position === 'fixed' && el.innerText && el.innerText.trim().includes('ZT Asistan') && el.offsetHeight < 90) {
+        el.style.setProperty('display', 'none', 'important');
+      }
+    });
+  }
+
+  function pencereyiSuruklenebilirYap(pencere) {
+    if (!pencere || pencere.dataset.suruklenebilir) return;
+    pencere.dataset.suruklenebilir = "true";
+    const tutamac = pencere.querySelector('h4') ? pencere.querySelector('h4').parentElement : pencere.firstElementChild;
+    if (!tutamac) return;
+    tutamac.style.cursor = 'grab';
+    tutamac.style.userSelect = 'none';
+    let baslangicX = 0, baslangicY = 0, ilkSol = 0, ilkUst = 0;
+
+    const suruklemeBaslat = (e) => {
+      if (e.target.tagName === 'BUTTON' || e.target.innerText.trim() === '✕') return;
+      const nokta = e.touches ? e.touches[0] : e;
+      const konum = pencere.getBoundingClientRect();
+      pencere.style.bottom = 'auto'; pencere.style.right = 'auto';
+      pencere.style.left = konum.left + 'px'; pencere.style.top = konum.top + 'px'; pencere.style.margin = '0';
+      baslangicX = nokta.clientX; baslangicY = nokta.clientY;
+      ilkSol = konum.left; ilkUst = konum.top;
+      tutamac.style.cursor = 'grabbing';
+      document.addEventListener('mousemove', surukle);
+      document.addEventListener('mouseup', suruklemeBitir);
+      document.addEventListener('touchmove', surukle, { passive: false });
+      document.addEventListener('touchend', suruklemeBitir);
+    };
+
+    const surukle = (e) => {
+      if (e.cancelable) e.preventDefault();
+      const nokta = e.touches ? e.touches[0] : e;
+      pencere.style.left = Math.max(0, Math.min(ilkSol + (nokta.clientX - baslangicX), window.innerWidth - pencere.offsetWidth)) + 'px';
+      pencere.style.top = Math.max(0, Math.min(ilkUst + (nokta.clientY - baslangicY), window.innerHeight - pencere.offsetHeight)) + 'px';
+    };
+
+    const suruklemeBitir = () => {
+      tutamac.style.cursor = 'grab';
+      document.removeEventListener('mousemove', surukle);
+      document.removeEventListener('mouseup', suruklemeBitir);
+      document.removeEventListener('touchmove', surukle);
+      document.removeEventListener('touchend', suruklemeBitir);
+    };
+
+    tutamac.addEventListener('mousedown', suruklemeBaslat);
+    tutamac.addEventListener('touchstart', suruklemeBaslat, { passive: true });
+  }
+
+  async function alakaliGorselBul(urunAdi, imgElement, durumYazisi) {
+    const temizAd = urunAdi.trim();
+    if (temizAd.length < 2) { imgElement.src = VARSAYILAN_IKON; durumYazisi.innerText = "Ürün adını yazın, görseli otomatik gelsin..."; return; }
+    durumYazisi.innerText = `"${temizAd}" görseli aranıyor...`;
+    try {
+      const host1 = ["tr", "wikipedia", "org"].join(".");
+      const r1 = await fetch("https://" + host1 + "/w/api.php?action=query&generator=search&gsrlimit=3&prop=pageimages&pithumbsize=300&format=json&origin=*&gsrsearch=" + encodeURIComponent(temizAd));
+      const d1 = await r1.json();
+      let url = d1.query && d1.query.pages ? Object.values(d1.query.pages).find(p => p.thumbnail)?.thumbnail.source : null;
+      if (!url) {
+        const host2 = ["commons", "wikimedia", "org"].join(".");
+        const r2 = await fetch("https://" + host2 + "/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=3&prop=imageinfo&iiprop=url&iiurlwidth=300&format=json&origin=*&gsrsearch=filetype:bitmap+" + encodeURIComponent(temizAd));
+        const d2 = await r2.json();
+        url = d2.query && d2.query.pages ? Object.values(d2.query.pages).find(p => p.imageinfo)?.imageinfo[0].thumburl : null;
+      }
+      imgElement.src = url || VARSAYILAN_IKON;
+      durumYazisi.innerText = url ? `✓ "${temizAd}" görseli eşleşti` : `"${temizAd}" oylamaya eklenmeye hazır`;
+    } catch { imgElement.src = VARSAYILAN_IKON; durumYazisi.innerText = "Oylamaya eklenmeye hazır"; }
+  }
+
+  function oylamaListesineEkle(urunAdi, gorselUrl) {
+    const oylamaBaslik = Array.from(document.querySelectorAll('h2, h3')).find(h => h.innerText.includes('Hangi Ürünü Görmek İstersin'));
+    const oylamaAlani = oylamaBaslik ? oylamaBaslik.parentElement.querySelector('div[class*="grid"], div:not(:empty)') : null;
+    if (!oylamaAlani) return;
+    if (oylamaAlani.innerText.includes('yükleniyor')) oylamaAlani.innerHTML = '';
+    const kart = document.createElement('div');
+    kart.className = 'card'; kart.style.padding = '14px';
+    kart.innerHTML = `<div class="card-img" style="border-radius:12px;margin-bottom:10px;"><img src="${gorselUrl}" alt="${urunAdi}"></div><div class="card-cat">Müşteri İsteği</div><h4 class="card-name" style="margin-bottom:8px;">${urunAdi}</h4><button type="button" class="add-btn" style="width:100%;" onclick="const s=this.querySelector('span');s.innerText=parseInt(s.innerText)+1;this.disabled=true;">👍 Oy Ver (<span>1</span>)</button>`;
+    oylamaAlani.prepend(kart);
+  }
+
+  function katalogBilgisiTopla() {
+    return Array.from(document.querySelectorAll('.card')).map(k => {
+      const ad = k.querySelector('.card-name')?.innerText?.trim();
+      const fiyat = k.querySelector('.price')?.innerText?.trim();
+      return (ad && fiyat) ? `- ${ad}: ${fiyat}` : null;
+    }).filter(Boolean).join("\n");
+  }
+
+  function asistaniAktifEt(pencere) {
+    if (!pencere || pencere.dataset.ztHazir) return;
+    const mesajAlani = pencere.querySelector('[class*="body"], [class*="messages"], [class*="chat"]') || pencere.children[1];
+    const input = pencere.querySelector('input:not(#zt-istek-ad-input), textarea');
+    const sendBtn = Array.from(pencere.querySelectorAll('button')).find(b => b.innerText.includes('Gönder') && b.id !== 'zt-istek-onay-btn');
+    if (!mesajAlani || !input || !sendBtn) return;
+    pencere.dataset.ztHazir = "true";
+
+    const kutu = document.createElement('div');
+    kutu.className = 'zt-direkt-istek-kutu';
+    kutu.innerHTML = `<h5>🗳 Hangi Ürünü Görmek İstersin?</h5><div class="zt-istek-onizleme"><img id="zt-istek-img" src="${VARSAYILAN_IKON}"><div><div id="zt-istek-baslik" style="font-weight:700;font-size:14px;">Örn: Tesbih</div><div id="zt-istek-durum" style="font-size:11px;color:#6B6152;">Ürün adını yazın, görseli otomatik gelsin...</div></div></div><input type="text" id="zt-istek-ad-input" class="zt-istek-input" placeholder="İstediğiniz ürünü yazın..."><button type="button" id="zt-istek-onay-btn" class="zt-istek-gonder-btn">🗳 Oylama Listesine Ekle</button>`;
+    mesajAlani.prepend(kutu);
+
+    const iInput = kutu.querySelector('#zt-istek-ad-input'), iImg = kutu.querySelector('#zt-istek-img'), iBaslik = kutu.querySelector('#zt-istek-baslik'), iDurum = kutu.querySelector('#zt-istek-durum');
+    iInput.addEventListener('input', function() {
+      iBaslik.innerText = this.value.trim() || "Örn: Tesbih";
+      clearTimeout(aramaZamanlayici);
+      aramaZamanlayici = setTimeout(() => alakaliGorselBul(this.value, iImg, iDurum), 450);
+    });
+
+    function balonEkle(metin, kim) {
+      const div = document.createElement('div');
+      div.style.cssText = kim === 'user' ? "background:#111827;color:#fff;padding:10px 14px;border-radius:14px;margin:6px 0 6px auto;max-width:82%;font-size:13px;" : "background:#FFFDF8;color:#2B241D;border:1px solid #DCD5C4;padding:10px 14px;border-radius:14px;margin:6px auto 6px 0;max-width:85%;font-size:13px;";
+      div.innerText = metin;
+      mesajAlani.appendChild(div);
+      mesajAlani.scrollTop = mesajAlani.scrollHeight;
+      return div;
     }
+
+    kutu.querySelector('#zt-istek-onay-btn').addEventListener('click', function() {
+      const urun = iInput.value.trim();
+      if (!urun) return iInput.focus();
+      oylamaListesineEkle(urun, iImg.src);
+      balonEkle(`"${urun}" oylama listesine eklendi!`, 'bot');
+      iDurum.innerText = `✅ "${urun}" eklendi!`; iInput.value = '';
+    });
+
+    const yeniBtn = sendBtn.cloneNode(true);
+    sendBtn.parentNode.replaceChild(yeniBtn, sendBtn);
+
+    async function aiMesajGonder() {
+      const soru = input.value.trim();
+      if (!soru) return;
+      input.value = "";
+      balonEkle(soru, 'user');
+      const yukleniyor = balonEkle("Yazıyor...", 'bot');
+      try {
+        const { data, error } = await sb.functions.invoke('zt-asistan', { body: { message: soru, catalogContext: katalogBilgisiTopla() } });
+        if (error) throw error;
+        yukleniyor.innerText = data.reply;
+      } catch {
+        yukleniyor.innerText = "Şu an yanıt oluşturamıyorum, WhatsApp hattımızdan bize ulaşabilirsiniz.";
+      }
+    }
+
+
 </body>
 </html>
