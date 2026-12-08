@@ -2107,5 +2107,106 @@ function handleZTSubmit(e){
 </script>
 
 <!-- ZT ASISTAN BITIS -->
+  <script>
+document.addEventListener("DOMContentLoaded", function() {
+  // 1. Sağ alttaki sabit "ZT Asistan" butonunu bul ve tamamen gizle
+  function sagAltButonuGizle() {
+    document.querySelectorAll('button, div, a').forEach(el => {
+      const stil = getComputedStyle(el);
+      // Sağ altta sabitlenmiş ve içinde "ZT Asistan" yazan küçük tetikleyici butonu yakala
+      if (
+        stil.position === 'fixed' &&
+        el.innerText &&
+        el.innerText.trim().includes('ZT Asistan') &&
+        el.offsetHeight < 90 // Açık sohbet penceresini değil, sadece alttaki butonu hedefler
+      ) {
+        el.style.setProperty('display', 'none', 'important');
+      }
+    });
+  }
+
+  // 2. Açılan ZT Asistan sohbet penceresini sürüklenebilir yap
+  function pencereyiSuruklenebilirYap(pencere) {
+    if (!pencere || pencere.dataset.suruklenebilir) return;
+    pencere.dataset.suruklenebilir = "true";
+
+    // Pencerenin üst başlık kısmını tutamaç olarak seç
+    const tutamac = pencere.querySelector('h4') ? pencere.querySelector('h4').parentElement : pencere.firstElementChild;
+    if (!tutamac) return;
+
+    tutamac.style.cursor = 'grab';
+    tutamac.style.userSelect = 'none';
+
+    let baslangicX = 0, baslangicY = 0, ilkSol = 0, ilkUst = 0;
+
+    const suruklemeBaslat = (e) => {
+      // Kapatma (✕) butonuna basıldıysa sürükleme yapma
+      if (e.target.tagName === 'BUTTON' || e.target.innerText.trim() === '✕') return;
+
+      const nokta = e.touches ? e.touches[0] : e;
+      const konum = pencere.getBoundingClientRect();
+
+      // Sağ alt sabitlemesini kaldırıp serbest koordinata geçir
+      pencere.style.bottom = 'auto';
+      pencere.style.right = 'auto';
+      pencere.style.left = konum.left + 'px';
+      pencere.style.top = konum.top + 'px';
+      pencere.style.margin = '0';
+
+      baslangicX = nokta.clientX;
+      baslangicY = nokta.clientY;
+      ilkSol = konum.left;
+      ilkUst = konum.top;
+      tutamac.style.cursor = 'grabbing';
+
+      document.addEventListener('mousemove', surukle);
+      document.addEventListener('mouseup', suruklemeBitir);
+      document.addEventListener('touchmove', surukle, { passive: false });
+      document.addEventListener('touchend', suruklemeBitir);
+    };
+
+    const surukle = (e) => {
+      if (e.cancelable) e.preventDefault();
+      const nokta = e.touches ? e.touches[0] : e;
+      const farkX = nokta.clientX - baslangicX;
+      const farkY = nokta.clientY - baslangicY;
+
+      const maxSol = window.innerWidth - pencere.offsetWidth;
+      const maxUst = window.innerHeight - pencere.offsetHeight;
+
+      pencere.style.left = Math.max(0, Math.min(ilkSol + farkX, maxSol)) + 'px';
+      pencere.style.top = Math.max(0, Math.min(ilkUst + farkY, maxUst)) + 'px';
+    };
+
+    const suruklemeBitir = () => {
+      tutamac.style.cursor = 'grab';
+      document.removeEventListener('mousemove', surukle);
+      document.removeEventListener('mouseup', suruklemeBitir);
+      document.removeEventListener('touchmove', surukle);
+      document.removeEventListener('touchend', suruklemeBitir);
+    };
+
+    tutamac.addEventListener('mousedown', suruklemeBaslat);
+    tutamac.addEventListener('touchstart', suruklemeBaslat, { passive: true });
+  }
+
+  // Sayfa yüklendiğinde ve sonradan açılan pencereler için kontrol et
+  sagAltButonuGizle();
+  setInterval(() => {
+    sagAltButonuGizle();
+    document.querySelectorAll('div').forEach(el => {
+      if (
+        getComputedStyle(el).position === 'fixed' &&
+        el.innerText &&
+        el.innerText.includes('ZT Asistan') &&
+        el.offsetHeight >= 200 // Açık olan sohbet kutusunu yakalar
+      ) {
+        pencereyiSuruklenebilirYap(el);
+      }
+    });
+  }, 400);
+});
+</script>
+
 </body>
 </html>
