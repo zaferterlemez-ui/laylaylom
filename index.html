@@ -952,7 +952,7 @@ function updateCartUI(){
     document.getElementById("subtotalRow").style.display = "flex";
     document.getElementById("cartSubtotal").textContent = formatPrice(subtotal);
   } else {
-    document.getElementById("subtotalRow").style.display = "none";
+    if(document.getElementById("subtotalRow")) document.getElementById("subtotalRow").style.display = "none";
   }
   document.getElementById("cartTotal").textContent = formatPrice(total);
   document.getElementById("orderBtn").disabled = cart.length === 0;
@@ -1974,4 +1974,5 @@ function handleZTSubmit(e){e.preventDefault();const i=document.getElementById("z
 })();
 </script>
 
-</html>
+<script>window.fillProductWithZT=async function(){const btn=document.getElementById("ztAdminGenBtn"),n=document.getElementById("pName"),cat=document.getElementById("pCategory"),d=document.getElementById("pDesc"),fi=document.getElementById("pImageFile");const raw=n.value.trim(),hasF=fi.files&&fi.files.length>0;if(!raw&&!hasF){showToast("Önce ürün adı yazın veya fotoğraf seçin!");return}const old=btn.innerHTML;btn.innerHTML="⏳ ZT Asistan hazırlıyor...";btn.disabled=true;try{let b64=null;if(hasF){b64=await new Promise(res=>{const r=new FileReader();r.onload=e=>{const img=new Image();img.onerror=()=>res(null);img.onload=()=>{const cv=document.createElement("canvas"),sc=Math.min(1,800/Math.max(img.width,img.height));cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);res(cv.toDataURL("image/jpeg",0.8).split(",")[1])};img.src=e.target.result};r.readAsDataURL(fi.files[0])})}const{data,error}=await sb.functions.invoke("zt-asistan",{body:{type:"product_gen",message:raw,imageBase64:b64}});if(error)throw error;const p=JSON.parse(String(data.reply||"{}").replace(/```(?:json)?/gi,"").trim());if(p.name)n.value=p.name;if(p.description)d.value=p.description;if(p.category){for(const opt of cat.options){if(opt.value===p.category){cat.value=p.category;break}}}showToast("✨ Dolduruldu!")}catch(err){showToast("Hata: "+(err.message||"Oluşturulamadı"))}finally{btn.innerHTML=old;btn.disabled=false}};</script></html>
+
