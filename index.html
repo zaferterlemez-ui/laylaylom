@@ -298,7 +298,7 @@
 </head>
 <body>
 
-<!-- ============ PUBLIC SITE ============ -->
+<!-- ===== PUBLIC SITE ===== -->
 <div id="publicSite">
   <header>
     <div class="logo" onclick="openAdminLogin()" style="cursor:pointer;">ztconsept<span class="dot">.</span></div>
@@ -559,7 +559,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-// ============ SUPABASE SETUP ============
+// ===== SUPABASE SETUP =====
 const SUPABASE_URL = "https://bauafpgkryxbtijqwmpi.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJhdWFmcGdrcnl4YnRpanF3bXBpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU1MjkwMzQsImV4cCI6MjEwMTEwNTAzNH0.LNRUpuLIJsJwJPL7nZvbwHbiR2NC-EFWP_wJ10yiW7U";
 const WHATSAPP_NUMBER = "905445145544"; // 0545 514 55 44
@@ -605,7 +605,7 @@ function saveCartToStorage(){
   try{ localStorage.setItem("ztconsept_cart", JSON.stringify(cart)); }catch(e){}
 }
 
-// ============ INIT ============
+// ===== INIT =====
 document.addEventListener("DOMContentLoaded", async () => {
   await loadProducts();
   updateCartUI();
@@ -658,7 +658,7 @@ async function voteForRequest(id){
   loadPublicRequests();
 }
 
-// ============ PRODUCTS (PUBLIC) ============
+// ===== PRODUCTS (PUBLIC) =====
 async function loadProducts(){
   const { data, error } = await sb.from("products").select("*").order("created_at", { ascending:false });
   if (error){
@@ -888,7 +888,7 @@ function closeProductDetail(){
   document.getElementById("detailModal").classList.remove("open");
 }
 
-// ============ CART ============
+// ===== CART =====
 function addToCart(id){
   const p = products.find(x => x.id === id);
   if (!p) return;
@@ -994,7 +994,7 @@ function closeCart(){
   document.getElementById("cartDrawer").classList.remove("open");
 }
 
-// ============ ORDER -> SUPABASE + WHATSAPP ============
+// ===== ORDER -> SUPABASE + WHATSAPP =====
 async function sendOrder(){
   if (!cart.length) return;
   const name = document.getElementById("custName").value.trim();
@@ -1024,8 +1024,8 @@ async function sendOrder(){
 
   cart = [];
   appliedDiscount = null;
-  document.getElementById("discountCodeInput").value = "";
-  document.getElementById("discountMsg").textContent = "";
+  if(document.getElementById("discountCodeInput")) document.getElementById("discountCodeInput").value = "";
+  if(document.getElementById("discountMsg")) document.getElementById("discountMsg").textContent = "";
   updateCartUI();
   closeCart();
   showThankYou(name);
@@ -1040,7 +1040,7 @@ function closeThankYou(){
   document.getElementById("thankYouModal").classList.remove("open");
 }
 
-// ============ ADMIN AUTH ============
+// ===== ADMIN AUTH =====
 function openAdminLogin(){ document.getElementById("loginModal").classList.add("open"); }
 function closeAdminLogin(){ document.getElementById("loginModal").classList.remove("open"); }
 
@@ -1101,7 +1101,7 @@ function playNotificationSound(){
   }catch(e){}
 }
 
-// ============ ADMIN DATA ============
+// ===== ADMIN DATA =====
 async function loadAdminData(){
   const { data: prods } = await sb.from("products").select("*").order("created_at",{ascending:false});
   const { data: orders } = await sb.from("orders").select("*").order("created_at",{ascending:false});
@@ -1413,7 +1413,7 @@ function switchTab(tab){
   if (tab === "qr") renderQrTab();
 }
 
-// ============ İNDİRİM KODLARI (ADMIN) ============
+// ===== İNDİRİM KODLARI (ADMIN) =====
 async function loadDiscountCodes(){
   const { data, error } = await sb.from("discount_codes").select("*").order("created_at",{ascending:false});
   if (error){ showToast("Yüklenemedi: " + error.message); return; }
@@ -1461,7 +1461,7 @@ async function deleteDiscountCode(id){
   loadDiscountCodes();
 }
 
-// ============ ÜRÜN İSTEKLERİ / OYLAMA ============
+// ===== ÜRÜN İSTEKLERİ / OYLAMA =====
 async function loadProductRequests(){
   const { data: requests } = await sb.from("product_requests").select("*").order("created_at",{ascending:false});
   const { data: votes } = await sb.from("product_request_votes").select("request_id");
@@ -1564,7 +1564,7 @@ async function deleteProductRequest(id){
   loadProductRequests();
 }
 
-// ============ QR KOD ============
+// ===== QR KOD =====
 function renderQrTab(){
   const url = window.location.origin + window.location.pathname;
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(url)}`;
@@ -1572,7 +1572,7 @@ function renderQrTab(){
   document.getElementById("qrDownloadLink").href = qrUrl;
 }
 
-// ============ ESKİ FOTOĞRAFLARI KÜÇÜLT ============
+// ===== ESKİ FOTOĞRAFLARI KÜÇÜLT =====
 const OPT_MIN_BYTES = 350 * 1024; // bunun altındaki fotoğraflara dokunma
 const PUBLIC_MARK = "/storage/v1/object/public/product-images/";
 
@@ -1665,7 +1665,7 @@ async function optimizeExistingImages(){
   loadAdminData();
 }
 
-// ============ TRAFİK SAYACI VE KOTA ALARMI ============
+// ===== TRAFİK SAYACI VE KOTA ALARMI =====
 const QUOTA_EGRESS_MB = 5120;   // Supabase ücretsiz plan: aylık 5 GB cached egress
 const QUOTA_STORAGE_MB = 1024;  // 1 GB depolama
 const ALERT_PCT = 70;           // %70'te alarm
@@ -1738,7 +1738,7 @@ function orderProfit(o){
   return Number(o.total || 0) - cost;
 }
 
-// ============ HELPERS ============
+// ===== HELPERS =====
 function formatPrice(n){
   return Number(n||0).toLocaleString("tr-TR", { style:"currency", currency:"TRY", minimumFractionDigits:2 });
 }
@@ -1753,8 +1753,6 @@ function showToast(msg){
 }
 </script>
 <!-- ZT ASISTAN WIDGET -->
-<<<<<<< HEAD
-=======
 <div id="ztChatBox" style="display:none;position:fixed;bottom:24px;right:24px;width:min(380px,calc(100vw - 32px));max-height:560px;background:#FFFFFF;border:1px solid #EAD4C5;border-radius:18px;box-shadow:0 18px 42px rgba(43,36,29,.25);z-index:95;flex-direction:column;overflow:hidden;font-family:'Work Sans',sans-serif;">
   <div id="ztChatHeader" style="background:#2B241D;color:#FFFFFF;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;cursor:grab;user-select:none;">
     <div><div style="font-weight:700;font-size:15px;">✨ ZT Asistan</div><div style="font-size:11px;opacity:.8;">İş Yeri Katalog Yardımcısı (Tut &amp; Sürükle)</div></div>
@@ -1786,8 +1784,8 @@ function searchZTReqImage(val){const t=document.getElementById("ztReqTitle"),s=d
 async function submitZTProductRequest(){const inp=document.getElementById("ztReqInput"),st=document.getElementById("ztReqStatus"),btn=document.getElementById("ztReqSubmitBtn"),name=inp.value.trim();if(!name)return inp.focus();btn.disabled=true;btn.textContent="Ekleniyor…";try{const{error}=await sb.from("product_requests").insert({name:name,image_url:ztFoundImageUrl||"",description:"Müşteri talebi"});if(error)throw error;inp.value="";ztFoundImageUrl="";document.getElementById("ztReqImg").src=ZT_DEFAULT_ICON;document.getElementById("ztReqTitle").textContent="Örn: Tesbih";st.textContent=`✅ "${name}" oylama listesine eklendi!`;appendZTMessage("bot",`**${name}** talebini ana sayfadaki oylama listesine ekledim!`);if(typeof loadPublicRequests==="function")await loadPublicRequests()}catch(e){st.textContent="Hata oluştu."}finally{btn.disabled=false;btn.textContent="🗳️ Oylama Listesine Ekle"}}
 function toggleZTChat(force){const b=document.getElementById("ztChatBox");if(!b)return;const open=typeof force==="boolean"?force:(b.style.display==="none"||b.style.display==="");b.style.display=open?"flex":"none";if(open&&!ztInitialized){ztInitialized=true;const w=document.getElementById("ztQuickReplies");w.innerHTML=ZT_QUICK_REPLIES.map((it,idx)=>`<button type="button" onclick="sendZTMessage(ZT_QUICK_REPLIES[${idx}].msg)" style="background:#FFFFFF;border:1px solid #EAD4C5;color:#2B241D;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:600;cursor:pointer;">${it.label}</button>`).join("");appendZTMessage("bot","Merhaba! Ben **ZT Asistan**. Teslimat, ödeme, stoktaki ürünler veya ürün taleplerin hakkında yardımcı olabilirim.")}}
 function appendZTMessage(sender,text,typing=false){const l=document.getElementById("ztChatMessages"),r=document.createElement("div"),u=sender==="user";r.style.cssText=`align-self:${u?"flex-end":"flex-start"};max-width:86%;background:${u?"#2B241D":"#FFFFFF"};color:${u?"#FFFFFF":"#2B241D"};border:${u?"none":"1px solid #EAD4C5"};padding:10px 13px;border-radius:14px;`;r.innerHTML=typing?"<em>Yanıt hazırlanıyor…</em>":escapeHtml(text).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\n/g,"<br>");l.appendChild(r);l.scrollTop=l.scrollHeight;return r}
-function getZTFallbackReply(t){const q=t.toLowerCase();if(q.includes("teslim")||q.includes("kargo"))return"Kargo yok; ürünleri **elden** teslim ediyoruz.";if(q.includes("güven"))return"Bu vitrin kendi **çalışma arkadaşlarımıza** özel hazırlandı. Ürünleri görerek elden teslim alabilirsin.";if(q.includes("ödeme"))return"Ödeme detayları maaşta ödeme, ikramiyeli ayda ödeme veya diğer tarafta ödeme :) seçeneklerinden istediğinizi seçebilirsiniz.";if(q.includes("stok")||q.includes("ürün")||q.includes("fiyat")){const list=products.slice(0,5).map(p=>`• **${p.name}**: ${formatPrice(p.price)}`).join("\n");return list?`Katalogdaki bazı ürünler:\n${list}`:"Yukarıdaki listeden ürünleri inceleyebilirsin."}return"Bu konuda en net bilgiyi WhatsApp üzerinden hemen verebilirim."}
-async function sendZTMessage(text){const clean=(text||"").trim();if(!clean)return;appendZTMessage("user",clean);const typ=appendZTMessage("bot","",true);let reply=null;const cat=Array.isArray(products)?products.slice(0,40).map(p=>`- ${p.name}: ${p.price} TL`).join("\n"):"";try{const{data,error}=await sb.functions.invoke("zt-asistan",{body:{message:clean,catalogContext:cat}});if(!error&&data&&data.reply)reply=data.reply}catch(e){}if(!reply)reply=getZTFallbackReply(clean);if(typ)typ.remove();appendZTMessage("bot",reply)}
+function getZTFallbackReply(t){const q=t.toLowerCase();if(q.includes("teslim")||q.includes("kargo"))return"Kargo yok; ürünleri **elden** teslim ediyoruz.";if(q.includes("güven"))return"Bu vitrin kendi **çalışma arkadaşlarımıza** özel hazırlandı. Ürünleri görerek elden teslim alabilirsin.";if(q.includes("ödeme"))return"Ödeme detayları maaşta ödeme, ikramiyeli ayda ödeme veya taksitle ödeme seçeneklerinden istediğinizi seçebilirsiniz.";if(q.includes("stok")||q.includes("ürün")||q.includes("fiyat")){const list=products.slice(0,5).map(p=>`• **${p.name}**: ${formatPrice(p.price)}`).join("\n");return list?`Katalogdaki bazı ürünler:\n${list}`:"Yukarıdaki listeden ürünleri inceleyebilirsin."}return"Bu konuda en net bilgiyi WhatsApp üzerinden hemen verebilirim."}
+async function sendZTMessage(text){const clean=(text||"").trim();if(!clean)return;appendZTMessage("user",clean);const typ=appendZTMessage("bot","",true);let reply=null;const cat=Array.isArray(products)?products.map(p=>`- ${p.name} (${p.category||"Genel"}): ${p.price} TL [${p.stock!==null&&p.stock<=0?"Tükendi":"Stokta"}]`).join("\n"):"";try{const{data,error}=await sb.functions.invoke("zt-asistan",{body:{message:clean,catalogContext:cat}});if(!error&&data&&data.reply)reply=data.reply}catch(e){}if(!reply)reply=getZTFallbackReply(clean);if(typ)typ.remove();appendZTMessage("bot",reply)}
 function handleZTSubmit(e){e.preventDefault();const i=document.getElementById("ztChatInput");if(!i)return;const v=i.value;i.value="";sendZTMessage(v)}
 </script>
 <script>
@@ -1975,4 +1973,5 @@ function handleZTSubmit(e){e.preventDefault();const i=document.getElementById("z
 </script>
 
 <script>window.fillProductWithZT=async function(){const btn=document.getElementById("ztAdminGenBtn"),n=document.getElementById("pName"),cat=document.getElementById("pCategory"),d=document.getElementById("pDesc"),fi=document.getElementById("pImageFile");const raw=n.value.trim(),hasF=fi.files&&fi.files.length>0;if(!raw&&!hasF){showToast("Önce ürün adı yazın veya fotoğraf seçin!");return}const old=btn.innerHTML;btn.innerHTML="⏳ ZT Asistan hazırlıyor...";btn.disabled=true;try{let b64=null;if(hasF){b64=await new Promise(res=>{const r=new FileReader();r.onload=e=>{const img=new Image();img.onerror=()=>res(null);img.onload=()=>{const cv=document.createElement("canvas"),sc=Math.min(1,800/Math.max(img.width,img.height));cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);res(cv.toDataURL("image/jpeg",0.8).split(",")[1])};img.src=e.target.result};r.readAsDataURL(fi.files[0])})}const{data,error}=await sb.functions.invoke("zt-asistan",{body:{type:"product_gen",message:raw,imageBase64:b64}});if(error)throw error;const p=JSON.parse(String(data.reply||"{}").replace(/```(?:json)?/gi,"").trim());if(p.name)n.value=p.name;if(p.description)d.value=p.description;if(p.category){for(const opt of cat.options){if(opt.value===p.category){cat.value=p.category;break}}}showToast("✨ Dolduruldu!")}catch(err){showToast("Hata: "+(err.message||"Oluşturulamadı"))}finally{btn.innerHTML=old;btn.disabled=false}};</script></html>
+
 
