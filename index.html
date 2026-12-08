@@ -1753,23 +1753,37 @@ function showToast(msg){
 <!-- ZT ASISTAN SOHBET PENCERESI -->
 <div id="zt-chat-btn" onclick="toggleZTChat()" style="position: fixed !important; bottom: 20px !important; right: 20px !important; background: #2B241D !important; color: #FFFFFF !important; border: 2px solid #C1443C !important; border-radius: 999px !important; padding: 13px 22px !important; font-family: 'Work Sans', sans-serif !important; font-size: 14px !important; font-weight: 600 !important; cursor: pointer !important; box-shadow: 0 8px 24px rgba(43,36,29,0.28) !important; z-index: 2147483647 !important; display: flex !important; align-items: center !important; gap: 8px !important;">✨ ZT Asistan</div>
 
-<div id="zt-chat-box" style="display: none; position: fixed; bottom: 80px; right: 20px; width: 340px; max-width: calc(100vw - 32px); height: 470px; background: #FFFDF8; border-radius: 16px; box-shadow: 0 16px 40px rgba(43,36,29,0.25); border: 1px solid #DCD5C4; z-index: 2147483647; flex-direction: column; overflow: hidden; font-family: 'Work Sans', sans-serif;">
-  <div style="background: #2B241D; color: #FFFDF8; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center;">
+<div id="zt-chat-box" style="display: none; position: fixed; bottom: 80px; right: 20px; width: 340px; max-width: calc(100vw - 32px); height: 500px; background: #FFFDF8; border-radius: 16px; box-shadow: 0 16px 40px rgba(43,36,29,0.25); border: 1px solid #DCD5C4; z-index: 2147483647; flex-direction: column; overflow: hidden; font-family: 'Work Sans', sans-serif;">
+  <div id="zt-chat-header" style="background: #2B241D; color: #FFFDF8; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; cursor: grab; user-select: none;">
     <div>
       <h4 style="margin:0; font-family: 'Fraunces', serif; font-size:17px;">ZT Asistan</h4>
-      <span style="font-size:11px; color:#DCD5C4;">ztconsept Yardımcı</span>
+      <span style="font-size:11px; color:#DCD5C4;">ztconsept Yardımcı (Tut & Sürükle)</span>
     </div>
     <button onclick="toggleZTChat()" style="background:none; border:none; color:#FFFDF8; font-size:18px; cursor:pointer;">✕</button>
   </div>
 
-  <div id="zt-messages" style="flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; background: #EDE9DE; font-size: 13.5px; line-height: 1.4;">
+  <div id="zt-messages" style="flex: 1; padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; background: #EDE9DE; font-size: 13.5px; line-height: 1.4;">
+    
+    <!-- DİREKT GÖRSELLİ ÜRÜN İSTEĞİ KARTI -->
+    <div style="background: #FFFDF8; border: 1px solid #DCD5C4; border-radius: 12px; padding: 12px; box-shadow: 0 2px 8px rgba(43,36,29,0.06);">
+      <div style="font-family: 'Fraunces', serif; font-weight: 600; font-size: 14px; color: #2B241D; margin-bottom: 8px;">🗳️ Hangi Ürünü Görmek İstersin?</div>
+      <div style="display: flex; align-items: center; gap: 10px; background: #EDE9DE; padding: 8px; border-radius: 10px; margin-bottom: 8px;">
+        <img id="zt-req-img" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://w3.org' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23FFFDF8'/%3E%3Ctext x='50' y='58' font-size='42' text-anchor='middle'%3E🛍️%3C/text%3E%3C/svg%3E" style="width: 54px; height: 54px; object-fit: cover; border-radius: 8px; background: #fff; border: 1px solid #DCD5C4; flex-shrink: 0;">
+        <div>
+          <div id="zt-req-title" style="font-weight: 700; font-size: 13px; color: #2B241D;">Örn: Tesbih</div>
+          <div id="zt-req-status" style="font-size: 11px; color: #6B6152;">Ürün adını yazın, görseli otomatik gelsin...</div>
+        </div>
+      </div>
+      <input type="text" id="zt-req-input" oninput="searchZTReqImage(this.value)" placeholder="İstediğiniz ürünü yazın (örn: Tesbih)..." style="width: 100%; padding: 8px 10px; border: 1px solid #DCD5C4; border-radius: 8px; font-size: 13px; margin-bottom: 6px; background: #fff; color: #2B241D; outline: none;">
+      <button type="button" onclick="submitZTProductRequest()" style="width: 100%; background: #C1443C; color: #fff; padding: 8px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; border: none;">🗳️ Oylama Listesine Ekle</button>
+    </div>
+
     <div style="background: #FFFDF8; color: #2B241D; border: 1px solid #DCD5C4; align-self: flex-start; padding: 10px 12px; border-radius: 12px; max-width: 85%;">
-      Merhaba! Ben <b>ZT Asistan</b>. WhatsApp sipariş süreci hakkında sorularını yanıtlayabilir veya mağazamızda görmek istediğin ürün taleplerini ekibimize iletebilirim. Nasıl yardımcı olabilirim?
+      Merhaba! Ben <b>ZT Asistan</b>. WhatsApp sipariş süreci, ürünler ve fiyatlar hakkında sorularını yanıtlayabilirim. Nasıl yardımcı olabilirim?
     </div>
   </div>
 
   <div style="padding: 8px 10px; background: #FFFDF8; border-top: 1px solid #DCD5C4; display: flex; gap: 6px; overflow-x: auto;">
-    <button onclick="sendQuickZT('Mağazada görmek istediğim bir ürün var')" style="background: #EDE9DE; border: 1px solid #DCD5C4; border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; color: #2B241D;">🗳️ Ürün İsteği Yap</button>
     <button onclick="sendQuickZT('Nasıl sipariş verebilirim?')" style="background: #EDE9DE; border: 1px solid #DCD5C4; border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; color: #2B241D;">📲 Nasıl Sipariş Verilir?</button>
     <button onclick="sendQuickZT('İndirim kodunu nasıl kullanırım?')" style="background: #EDE9DE; border: 1px solid #DCD5C4; border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; color: #2B241D;">🎟️ İndirim Kodu</button>
   </div>
@@ -1781,1073 +1795,128 @@ function showToast(msg){
 </div>
 
 <script>
-  function toggleZTChat() { 
-    const box = document.getElementById("zt-chat-box"); 
-    box.style.display = box.style.display === "flex" ? "none" : "flex"; 
-  }
-  function sendQuickZT(text) {
-    document.getElementById("zt-input").value = text;
-    sendZTMessage();
-  }
-  async function sendZTMessage() {
-    const input = document.getElementById("zt-input");
-    const text = input.value.trim();
-    if (!text) return;
+  const ZT_DEFAULT_ICON = "data:image/svg+xml;utf8,%3Csvg xmlns='http://w3.org' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23FFFDF8'/%3E%3Ctext x='50' y='58' font-size='42' text-anchor='middle'%3E🛍️%3C/text%3E%3C/svg%3E";
+  let ztImgTimer = null;
 
-    const messages = document.getElementById("zt-messages");
-    const userDiv = document.createElement("div");
-    userDiv.style.cssText = "background: #C1443C; color: #fff; align-self: flex-end; padding: 10px 12px; border-radius: 12px; max-width: 85%;";
-    userDiv.textContent = text;
-    messages.appendChild(userDiv);
-    input.value = "";
-    messages.scrollTop = messages.scrollHeight;
-
-    const loading = document.createElement("div");
-    loading.style.cssText = "background: #FFFDF8; color: #2B241D; border: 1px solid #DCD5C4; align-self: flex-start; padding: 10px 12px; border-radius: 12px; max-width: 85%;";
-    loading.textContent = "Yazıyor...";
-    messages.appendChild(loading);
-
-        try {
-      const projeId = "bauafpgkryxbtijqwmpi";
-      const hedefAdres = "https://" + projeId + ".supabase.co/functions/v1/ai-chat";
-
-      const res = await fetch(hedefAdres, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text })
-      });
-      const data = await res.json();
-      loading.innerHTML = data.reply || "Şu an yanıt veremiyorum.";
-      
-      if (data.requestSaved && typeof loadPublicRequests === "function") {
-        loadPublicRequests();
-      }
-    } catch (e) {
-      loading.innerHTML = "Bağlantı hatası oluştu.";
-    }
-    messages.scrollTop = messages.scrollHeight;
-  }  async function fillProductWithZT() {
-    const btn = document.getElementById("ztAdminGenBtn");
-    const nameInput = document.getElementById("pName");
-    const catSelect = document.getElementById("pCategory");
-    const descInput = document.getElementById("pDesc");
-    const fileInput = document.getElementById("pImageFile");
-
-    const rawName = nameInput.value.trim();
-    const hasFile = fileInput.files && fileInput.files.length > 0;
-
-    if (!rawName && !hasFile) {
-      if (typeof showToast === "function") showToast("Önce ürün adı yazın veya fotoğraf seçin!");
-      else alert("Önce ürün adı yazın veya fotoğraf seçin!");
-      return;
-    }
-
-    const oldText = btn.innerHTML;
-    btn.innerHTML = "⏳ ZT Asistan hazırlıyor...";
-    btn.disabled = true;
-
-    try {
-      let imageBase64 = null;
-      if (hasFile) {
-        imageBase64 = await new Promise((resolve) => {
-          const reader = new FileReader();
-          reader.onload = (e) => {
-            const img = new Image();
-            img.onload = () => {
-              const canvas = document.createElement("canvas");
-              const max = 800;
-              const scale = Math.min(1, max / Math.max(img.width, img.height));
-              canvas.width = img.width * scale;
-              canvas.height = img.height * scale;
-              canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-              resolve(canvas.toDataURL("image/jpeg", 0.8).split(",")[1]);
-            };
-            img.src = e.target.result;
-          };
-          reader.readAsDataURL(fileInput.files[0]);
-        });
-      }
-
-      const alanAdi = "bauafpgkryxbtijqwmpi" + ".supabase.co";
-      const res = await fetch("https://" + alanAdi + "/functions/v1/ai-chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type: "product_gen",
-          message: rawName,
-          imageBase64: imageBase64
-        })
-      });
-
-      const data = await res.json();
-      const parsed = JSON.parse(data.reply);
-
-      if (parsed.name) nameInput.value = parsed.name;
-      if (parsed.description) descInput.value = parsed.description;
-      if (parsed.category) {
-        for (let opt of catSelect.options) {
-          if (opt.value === parsed.category) {
-            catSelect.value = parsed.category;
-            break;
-          }
+  // 1. Sağ alttaki sabit butonu tamamen gizle
+  function hideBottomRightZTButton() {
+    document.querySelectorAll('button, div, a').forEach(el => {
+      if (el.id !== 'zt-chat-box' && !el.closest('#zt-chat-box')) {
+        if (getComputedStyle(el).position === 'fixed' && el.innerText && el.innerText.includes('ZT Asistan') && el.offsetHeight < 100) {
+          el.style.setProperty('display', 'none', 'important');
         }
       }
-      if (typeof showToast === "function") showToast("✨ ZT Asistan ürün bilgilerini doldurdu!");
-    } catch (err) {
-      if (typeof showToast === "function") showToast("Bilgiler oluşturulurken bir hata oluştu.");
-      console.error(err);
-    } finally {
-      btn.innerHTML = oldText;
-      btn.disabled = false;
-    }
-  }
-
-</script>
-  <!-- ZT ASISTAN WIDGET -->
-<div id="ztChatBox" style="display:none;position:fixed;bottom:20px;right:20px;width:min(380px,calc(100vw - 32px));max-height:540px;background:#FFFDF8;border:1px solid #DCD5C4;border-radius:18px;box-shadow:0 18px 42px rgba(43,36,29,.22);z-index:95;flex-direction:column;overflow:hidden;">
-  <div style="background:#2B241D;color:#FFFDF8;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;">
-    <div>
-      <div style="font-weight:700;font-size:15px;">✨ ZT Asistan</div>
-      <div style="font-size:11px;opacity:.8;">İş Yeri Katalog Yardımcısı</div>
-    </div>
-    <button type="button" onclick="toggleZTChat(false)" style="background:none;color:#FFFDF8;font-size:18px;padding:4px 8px;">✕</button>
-  </div>
-
-  <div id="ztChatMessages" style="flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;max-height:310px;font-size:13.5px;line-height:1.45;"></div>
-
-  <div id="ztQuickReplies" style="padding:8px 14px;display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid #ECE6D8;background:#FAF7F0;"></div>
-
-  <form onsubmit="handleZTSubmit(event)" style="display:flex;gap:8px;padding:10px 14px;border-top:1px solid #DCD5C4;background:#FFFDF8;">
-    <input id="ztChatInput" type="text" placeholder="Sorunu yaz..." autocomplete="off" style="flex:1;padding:10px 12px;border:1px solid #DCD5C4;border-radius:10px;font-family:inherit;font-size:13.5px;">
-    <button type="submit" style="background:#C1443C;color:#fff;padding:0 16px;border-radius:10px;font-weight:600;font-size:13px;">Gönder</button>
-  </form>
-</div>
-
-<script>
-// ============ ZT ASISTAN (İŞ YERİ MODELİ) ============
-const ZT_GEMINI_API_KEY = "BURAYA_GEMINI_API_KEY_YAZ";
-
-const ZT_QUICK_REPLIES = [
-  { label: "🤝 Nasıl Teslim Alırım?", msg: "Ürünleri nasıl ve nerede teslim alabilirim?" },
-  { label: "🛡️ Güvenilir mi?", msg: "Sistem nasıl işliyor, güvenilir mi?" },
-  { label: "📲 Nasıl Sipariş Verilir?", msg: "Beğendiğim ürünü nasıl sipariş verebilirim?" },
-  { label: "💳 Ödeme Nasıl Yapılır?", msg: "Ödemeyi ne zaman ve nasıl yapıyoruz?" },
-  { label: "📦 Stoktaki Ürünler", msg: "Şu an katalogda hangi ürünler ve fiyatlar var?" },
-  { label: "🗳️ Ürün İsteği Yap", msg: "Katalogda olmayan bir ürünü nasıl talep edebilirim?" }
-];
-
-let ztHistory = [];
-let ztInitialized = false;
-
-function toggleZTChat(forceState){
-  const box = document.getElementById("ztChatBox");
-  if (!box) return;
-  const nextOpen = typeof forceState === "boolean" ? forceState : (box.style.display === "none" || box.style.display === "");
-  box.style.display = nextOpen ? "flex" : "none";
-
-  if (nextOpen && !ztInitialized){
-    ztInitialized = true;
-    renderZTQuickReplies();
-    appendZTMessage(
-      "bot",
-      "Merhaba! Ben **ZT Asistan**. İş yerimizdeki arkadaşlarımıza özel hazırladığımız bu katalogda; teslimat, ödeme, stoktaki ürünler veya ürün taleplerin hakkında yardımcı olabilirim."
-    );
-  }
-  if (nextOpen){
-    setTimeout(() => document.getElementById("ztChatInput")?.focus(), 60);
-  }
-}
-
-function renderZTQuickReplies(){
-  const wrap = document.getElementById("ztQuickReplies");
-  if (!wrap) return;
-  wrap.innerHTML = ZT_QUICK_REPLIES.map((item, idx) =>
-    `<button type="button" data-zt-idx="${idx}" style="background:#FFFDF8;border:1px solid #DCD5C4;color:#2B241D;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:600;cursor:pointer;">${item.label}</button>`
-  ).join("");
-
-  wrap.querySelectorAll("button[data-zt-idx]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const item = ZT_QUICK_REPLIES[Number(btn.dataset.ztIdx)];
-      if (item) sendZTMessage(item.msg);
-    });
-  });
-}
-
-function formatZTText(raw){
-  return escapeHtml(raw)
-    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-    .replace(/\n/g, "<br>");
-}
-
-function appendZTMessage(sender, text, isTyping = false){
-  const list = document.getElementById("ztChatMessages");
-  if (!list) return null;
-  const row = document.createElement("div");
-  const isUser = sender === "user";
-  row.style.alignSelf = isUser ? "flex-end" : "flex-start";
-  row.style.maxWidth = "86%";
-  row.style.background = isUser ? "#2B241D" : "#F3EFE4";
-  row.style.color = isUser ? "#FFFDF8" : "#2B241D";
-  row.style.padding = "10px 13px";
-  row.style.borderRadius = isUser ? "14px 14px 4px 14px" : "14px 14px 14px 4px";
-  row.innerHTML = isTyping ? "<em>Yanıt hazırlanıyor…</em>" : formatZTText(text);
-  list.appendChild(row);
-  list.scrollTop = list.scrollHeight;
-  return row;
-}
-
-function buildZTCatalogContext(){
-  if (!Array.isArray(products) || !products.length){
-    return "Katalogda şu an yüklü ürün listesi bulunmuyor.";
-  }
-  return products.slice(0, 40).map(p => {
-    const stockTxt = typeof p.stock === "number" ? (p.stock > 0 ? `Stok: ${p.stock}` : "Tükendi") : "";
-    return `- ${p.name} (${p.category || "Genel"}): ${p.price} ₺ ${stockTxt ? "[" + stockTxt + "]" : ""}`.trim();
-  }).join("\n");
-}
-
-function buildZTSystemPrompt(){
-  return `Sen "ztconsept" mağazasının yapay zeka asistanı ZT Asistan'sın.
-Bu katalog, aynı iş yerindeki 170 kişilik çalışma arkadaş grubuna özel oluşturulmuştur. Ürünler uygun fiyatla sunulur, kargo yoktur ve teslimat doğrudan iş yerinde elden yapılır.
-
-Temel Kurallar:
-- Teslimat: Kargo yoktur, kargo ücreti veya bekleme süresi bulunmaz. Sipariş edilen ürünler iş yerinde yüz yüze, elden teslim edilir.
-- Güven: Site kendi iş yerimizdeki çalışma arkadaşlarımıza özeldir. Ürünler iş yerinde görerek ve kontrol ederek teslim alınır; yabancı bir e-ticaret sitesi değildir.
-- Sipariş Akışı: Sepete ürün eklenip "WhatsApp'tan Sipariş Ver" butonuna basılır. Hazırlanan mesaj WhatsApp üzerinden iletilir, ürün ayrılır ve iş yerinde teslim edilir.
-- Ödeme: Sipariş WhatsApp üzerinden teyitleştikten sonra iş yerinde teslimat sırasında veya anlaşılan şekilde yapılır.
-- Ürün İstekleri: Katalogda olmayan veya iş yerinde getirilmesini istenen ürünler için sayfadaki "Hangi Ürünü Görmek İstersin?" bölümündeki oylamaya katılabilir veya WhatsApp'tan istek iletebilirler.
-
-Yanıt Tarzı:
-1. Samimi, kısa (en fazla 3-4 cümle veya kısa maddeler), net ve güven verici yaz.
-2. Asla "Şu an yanıt veremiyorum" gibi boş bir hataya düşme; emin olmadığın bir stok veya özel anlaşma sorusunda WhatsApp üzerinden doğrudan teyit alınmasını söyle.
-
-Güncel Katalog Özeti:
-${buildZTCatalogContext()}`;
-}
-
-function getZTFallbackReply(userText){
-  const q = userText.toLowerCase();
-  if (q.includes("teslim") || q.includes("kargo") || q.includes("nerede")){
-    return "Kargo yok; ürünleri **elden** teslim ediyoruz. Sepetten WhatsApp mesajını gönderdikten sonra ürünün senin için ayrılır ve  teslim edilir.";
-  }
-  if (q.includes("güven") || q.includes("nasıl işliyor")){
-    return "Bu vitrin kendi **çalışma arkadaşlarımıza** özel hazırlandı. Kargo bekleme veya bilinmeyen satıcı riski olmadan ürünleri elden  teslim alabilirsin.";
-  }
-  if (q.includes("ödeme") || q.includes("para") || q.includes("kapıda")){
-    return "Ödeme detayları maaşda ödeme , ikramiyeli ayda ödeme , taksitle ödeme ve diğer tarafta ödeme seçeneklerinden istediğinizi seçebilirsiniz.";
-  }
-  if (q.includes("istek") || q.includes("öner") || q.includes("getir")){
-    return "İstediğin ürünü sayfadaki **Hangi Ürünü Görmek İstersin?** oylamasına ekleyebilir veya WhatsApp'tan bize yazabilirsin; talepleri önceliklendiriyoruz.";
-  }
-  return "Bu konuda en net bilgiyi WhatsApp üzerinden hemen verebilirim. İstersen ürünü sepete ekleyip WhatsApp'tan yazabilir veya **Nasıl Teslim Alırım?** / **Güvenilir mi?** seçeneklerine tıklayabilirsin.";
-}
-
-async function callGeminiForZT(promptText){
-  if (!ZT_GEMINI_API_KEY || ZT_GEMINI_API_KEY.startsWith("BURAYA_")){
-    return getZTFallbackReply(promptText);
-  }
-
-  const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
-  const contents = [
-    ...ztHistory.slice(-8),
-    { role: "user", parts: [{ text: promptText }] }
-  ];
-
-  for (const model of models){
-    try{
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(ZT_GEMINI_API_KEY)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: buildZTSystemPrompt() }] },
-            contents,
-            generationConfig: {
-              temperature: 0.5,
-              maxOutputTokens: 320
-            }
-          })
-        }
-      );
-      if (!res.ok) continue;
-      const data = await res.json();
-      const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim();
-      if (reply) return reply;
-    }catch(err){
-      console.warn("ZT Asistan model denemesi başarısız:", model, err);
-    }
-  }
-  return getZTFallbackReply(promptText);
-}
-
-async function sendZTMessage(text){
-  const clean = (text || "").trim();
-  if (!clean) return;
-
-  appendZTMessage("user", clean);
-  const typingNode = appendZTMessage("bot", "", true);
-
-  const reply = await callGeminiForZT(clean);
-  if (typingNode) typingNode.remove();
-  appendZTMessage("bot", reply);
-
-  ztHistory.push({ role: "user", parts: [{ text: clean }] });
-  ztHistory.push({ role: "model", parts: [{ text: reply }] });
-}
-
-function handleZTSubmit(e){
-  e.preventDefault();
-  const input = document.getElementById("ztChatInput");
-  if (!input) return;
-  const val = input.value;
-  input.value = "";
-  sendZTMessage(val);
-}
-</script>
-
-<!-- ZT ASISTAN BITIS -->
-  <script>
-document.addEventListener("DOMContentLoaded", function() {
-  // 1. Sağ alttaki sabit "ZT Asistan" butonunu bul ve tamamen gizle
-  function sagAltButonuGizle() {
-    document.querySelectorAll('button, div, a').forEach(el => {
-      const stil = getComputedStyle(el);
-      // Sağ altta sabitlenmiş ve içinde "ZT Asistan" yazan küçük tetikleyici butonu yakala
-      if (
-        stil.position === 'fixed' &&
-        el.innerText &&
-        el.innerText.trim().includes('ZT Asistan') &&
-        el.offsetHeight < 90 // Açık sohbet penceresini değil, sadece alttaki butonu hedefler
-      ) {
-        el.style.setProperty('display', 'none', 'important');
-      }
     });
   }
-
-  // 2. Açılan ZT Asistan sohbet penceresini sürüklenebilir yap
-  function pencereyiSuruklenebilirYap(pencere) {
-    if (!pencere || pencere.dataset.suruklenebilir) return;
-    pencere.dataset.suruklenebilir = "true";
-
-    // Pencerenin üst başlık kısmını tutamaç olarak seç
-    const tutamac = pencere.querySelector('h4') ? pencere.querySelector('h4').parentElement : pencere.firstElementChild;
-    if (!tutamac) return;
-
-    tutamac.style.cursor = 'grab';
-    tutamac.style.userSelect = 'none';
-
-    let baslangicX = 0, baslangicY = 0, ilkSol = 0, ilkUst = 0;
-
-    const suruklemeBaslat = (e) => {
-      // Kapatma (✕) butonuna basıldıysa sürükleme yapma
-      if (e.target.tagName === 'BUTTON' || e.target.innerText.trim() === '✕') return;
-
-      const nokta = e.touches ? e.touches[0] : e;
-      const konum = pencere.getBoundingClientRect();
-
-      // Sağ alt sabitlemesini kaldırıp serbest koordinata geçir
-      pencere.style.bottom = 'auto';
-      pencere.style.right = 'auto';
-      pencere.style.left = konum.left + 'px';
-      pencere.style.top = konum.top + 'px';
-      pencere.style.margin = '0';
-
-      baslangicX = nokta.clientX;
-      baslangicY = nokta.clientY;
-      ilkSol = konum.left;
-      ilkUst = konum.top;
-      tutamac.style.cursor = 'grabbing';
-
-      document.addEventListener('mousemove', surukle);
-      document.addEventListener('mouseup', suruklemeBitir);
-      document.addEventListener('touchmove', surukle, { passive: false });
-      document.addEventListener('touchend', suruklemeBitir);
-    };
-
-    const surukle = (e) => {
-      if (e.cancelable) e.preventDefault();
-      const nokta = e.touches ? e.touches[0] : e;
-      const farkX = nokta.clientX - baslangicX;
-      const farkY = nokta.clientY - baslangicY;
-
-      const maxSol = window.innerWidth - pencere.offsetWidth;
-      const maxUst = window.innerHeight - pencere.offsetHeight;
-
-      pencere.style.left = Math.max(0, Math.min(ilkSol + farkX, maxSol)) + 'px';
-      pencere.style.top = Math.max(0, Math.min(ilkUst + farkY, maxUst)) + 'px';
-    };
-
-    const suruklemeBitir = () => {
-      tutamac.style.cursor = 'grab';
-      document.removeEventListener('mousemove', surukle);
-      document.removeEventListener('mouseup', suruklemeBitir);
-      document.removeEventListener('touchmove', surukle);
-      document.removeEventListener('touchend', suruklemeBitir);
-    };
-
-    tutamac.addEventListener('mousedown', suruklemeBaslat);
-    tutamac.addEventListener('touchstart', suruklemeBaslat, { passive: true });
-  }
-
-  // Sayfa yüklendiğinde ve sonradan açılan pencereler için kontrol et
-  sagAltButonuGizle();
-  setInterval(() => {
-    sagAltButonuGizle();
-    document.querySelectorAll('div').forEach(el => {
-      if (
-        getComputedStyle(el).position === 'fixed' &&
-        el.innerText &&
-        el.innerText.includes('ZT Asistan') &&
-        el.offsetHeight >= 200 // Açık olan sohbet kutusunu yakalar
-      ) {
-        pencereyiSuruklenebilirYap(el);
-      }
-    });
-  }, 400);
-});
-</script>
-<style>
-  .zt-direkt-istek-kutu {
-    background: #FFFDF8;
-    border: 1px solid #DCD5C4;
-    border-radius: 14px;
-    padding: 14px;
-    margin: 10px 0 14px 0;
-    box-shadow: 0 4px 12px rgba(43,36,29,0.06);
-  }
-  .zt-direkt-istek-kutu h5 {
-    margin: 0 0 8px 0;
-    font-family: 'Fraunces', serif;
-    font-size: 15px;
-    color: #2B241D;
-  }
-  .zt-istek-onizleme {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    background: #EDE9DE;
-    padding: 10px;
-    border-radius: 10px;
-    margin-bottom: 10px;
-  }
-  .zt-istek-onizleme img {
-    width: 64px;
-    height: 64px;
-    object-fit: cover;
-    border-radius: 8px;
-    background: #fff;
-    border: 1px solid #DCD5C4;
-    flex-shrink: 0;
-  }
-  .zt-istek-input {
-    width: 100%;
-    padding: 10px 12px;
-    border: 1px solid #DCD5C4;
-    border-radius: 8px;
-    font-size: 13px;
-    margin-bottom: 8px;
-    font-family: 'Work Sans', sans-serif;
-    background: #fff;
-    color: #2B241D;
-  }
-  .zt-istek-gonder-btn {
-    width: 100%;
-    background: #C1443C;
-    color: #fff;
-    padding: 10px;
-    border-radius: 8px;
-    font-weight: 600;
-    font-size: 13px;
-    cursor: pointer;
-    border: none;
-    transition: background 0.15s ease;
-  }
-  .zt-istek-gonder-btn:hover {
-    background: #9E332C;
-  }
-</style>
-
-<script>
-document.addEventListener("DOMContentLoaded", function() {
-  let aramaZamanlayici = null;
-
-  // 1. Sağ alttaki sabit "ZT Asistan" butonunu gizle
-  function sagAltButonuGizle() {
-    document.querySelectorAll('button, div, a').forEach(el => {
-      const stil = getComputedStyle(el);
-      if (
-        stil.position === 'fixed' &&
-        el.innerText &&
-        el.innerText.trim().includes('ZT Asistan') &&
-        el.offsetHeight < 90
-      ) {
-        el.style.setProperty('display', 'none', 'important');
-      }
-    });
-  }
+  hideBottomRightZTButton();
+  setInterval(hideBottomRightZTButton, 500);
 
   // 2. Pencereyi sürüklenebilir yap
-  function pencereyiSuruklenebilirYap(pencere) {
-    if (!pencere || pencere.dataset.suruklenebilir) return;
-    pencere.dataset.suruklenebilir = "true";
+  (function initZTDrag() {
+    const box = document.getElementById("zt-chat-box");
+    const header = document.getElementById("zt-chat-header");
+    let startX = 0, startY = 0, initLeft = 0, initTop = 0;
 
-    const tutamac = pencere.querySelector('h4') ? pencere.querySelector('h4').parentElement : pencere.firstElementChild;
-    if (!tutamac) return;
-
-    tutamac.style.cursor = 'grab';
-    tutamac.style.userSelect = 'none';
-
-    let baslangicX = 0, baslangicY = 0, ilkSol = 0, ilkUst = 0;
-
-    const suruklemeBaslat = (e) => {
-      if (e.target.tagName === 'BUTTON' || e.target.innerText.trim() === '✕') return;
-      const nokta = e.touches ? e.touches[0] : e;
-      const konum = pencere.getBoundingClientRect();
-
-      pencere.style.bottom = 'auto';
-      pencere.style.right = 'auto';
-      pencere.style.left = konum.left + 'px';
-      pencere.style.top = konum.top + 'px';
-      pencere.style.margin = '0';
-
-      baslangicX = nokta.clientX;
-      baslangicY = nokta.clientY;
-      ilkSol = konum.left;
-      ilkUst = konum.top;
-      tutamac.style.cursor = 'grabbing';
-
-      document.addEventListener('mousemove', surukle);
-      document.addEventListener('mouseup', suruklemeBitir);
-      document.addEventListener('touchmove', surukle, { passive: false });
-      document.addEventListener('touchend', suruklemeBitir);
+    const onDown = (e) => {
+      if (e.target.tagName === 'BUTTON') return;
+      const p = e.touches ? e.touches[0] : e;
+      const rect = box.getBoundingClientRect();
+      box.style.bottom = 'auto';
+      box.style.right = 'auto';
+      box.style.left = rect.left + 'px';
+      box.style.top = rect.top + 'px';
+      startX = p.clientX;
+      startY = p.clientY;
+      initLeft = rect.left;
+      initTop = rect.top;
+      header.style.cursor = 'grabbing';
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
+      document.addEventListener('touchmove', onMove, { passive: false });
+      document.addEventListener('touchend', onUp);
     };
 
-    const surukle = (e) => {
+    const onMove = (e) => {
       if (e.cancelable) e.preventDefault();
-      const nokta = e.touches ? e.touches[0] : e;
-      const maxSol = window.innerWidth - pencere.offsetWidth;
-      const maxUst = window.innerHeight - pencere.offsetHeight;
-      pencere.style.left = Math.max(0, Math.min(ilkSol + (nokta.clientX - baslangicX), maxSol)) + 'px';
-      pencere.style.top = Math.max(0, Math.min(ilkUst + (nokta.clientY - baslangicY), maxUst)) + 'px';
+      const p = e.touches ? e.touches[0] : e;
+      box.style.left = Math.max(0, Math.min(initLeft + (p.clientX - startX), window.innerWidth - box.offsetWidth)) + 'px';
+      box.style.top = Math.max(0, Math.min(initTop + (p.clientY - startY), window.innerHeight - box.offsetHeight)) + 'px';
     };
 
-    const suruklemeBitir = () => {
-      tutamac.style.cursor = 'grab';
-      document.removeEventListener('mousemove', surukle);
-      document.removeEventListener('mouseup', suruklemeBitir);
-      document.removeEventListener('touchmove', surukle);
-      document.removeEventListener('touchend', suruklemeBitir);
+    const onUp = () => {
+      header.style.cursor = 'grab';
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+      document.removeEventListener('touchmove', onMove);
+      document.removeEventListener('touchend', onUp);
     };
 
-    tutamac.addEventListener('mousedown', suruklemeBaslat);
-    tutamac.addEventListener('touchstart', suruklemeBaslat, { passive: true });
-  }
+    header.addEventListener('mousedown', onDown);
+    header.addEventListener('touchstart', onDown, { passive: true });
+  })();
 
-  // 3. Yazılan ürüne göre gerçek görsel bulma (Nokta atışı eşleşme)
-  async function alakaliGorselBul(urunAdi, imgElement, durumYazisi) {
-    const temizAd = urunAdi.trim();
-    const varsayilanIkon = "data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23FFFDF8'/><text x='50' y='58' font-size='42' text-anchor='middle'>🛍️</text></svg>";
+  // 3. Yazılan ürüne göre gerçek ve alakalı görsel bulma
+  function searchZTReqImage(val) {
+    const titleEl = document.getElementById("zt-req-title");
+    const statusEl = document.getElementById("zt-req-status");
+    const imgEl = document.getElementById("zt-req-img");
+    const q = val.trim();
 
-    if (temizAd.length < 2) {
-      imgElement.src = varsayilanIkon;
-      durumYazisi.innerText = "Ürün adını yazın, görseli otomatik gelsin...";
+    titleEl.innerText = q || "Örn: Tesbih";
+    clearTimeout(ztImgTimer);
+
+    if (q.length < 2) {
+      imgEl.src = ZT_DEFAULT_ICON;
+      statusEl.innerText = "Ürün adını yazın, görseli otomatik gelsin...";
       return;
     }
 
-    durumYazisi.innerText = `"${temizAd}" görseli aranıyor...`;
+    statusEl.innerText = `"${q}" görseli aranıyor...`;
+    ztImgTimer = setTimeout(async () => {
+      try {
+        const wHost = ["tr", "wikipedia", "org"].join(".");
+        const r1 = await fetch("https://" + wHost + "/w/api.php?action=query&generator=search&gsrlimit=3&prop=pageimages&pithumbsize=300&format=json&origin=*&gsrsearch=" + encodeURIComponent(q));
+        const d1 = await r1.json();
+        let found = d1.query?.pages ? Object.values(d1.query.pages).find(p => p.thumbnail)?.thumbnail.source : null;
 
-    try {
-      const trUrl = `https://wikipedia.org{encodeURIComponent(temizAd)}&gsrlimit=3&prop=pageimages&pithumbsize=300&format=json&origin=*`;
-      const trRes = await fetch(trUrl);
-      const trData = await trRes.json();
-
-      let bulunanGorsel = null;
-      if (trData.query && trData.query.pages) {
-        const sayfalar = Object.values(trData.query.pages);
-        const resimliSayfa = sayfalar.find(p => p.thumbnail && p.thumbnail.source);
-        if (resimliSayfa) bulunanGorsel = resimliSayfa.thumbnail.source;
-      }
-
-      if (!bulunanGorsel) {
-        const commonsUrl = `https://wikimedia.org{encodeURIComponent(temizAd)}&gsrnamespace=6&gsrlimit=3&prop=imageinfo&iiprop=url&iiurlwidth=300&format=json&origin=*`;
-        const cRes = await fetch(commonsUrl);
-        const cData = await cRes.json();
-        if (cData.query && cData.query.pages) {
-          const sayfalar = Object.values(cData.query.pages);
-          const dosya = sayfalar.find(p => p.imageinfo && p.imageinfo[0].thumburl);
-          if (dosya) bulunanGorsel = dosya.imageinfo[0].thumburl;
+        if (!found) {
+          const cHost = ["commons", "wikimedia", "org"].join(".");
+          const r2 = await fetch("https://" + cHost + "/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=3&prop=imageinfo&iiprop=url&iiurlwidth=300&format=json&origin=*&gsrsearch=filetype:bitmap+" + encodeURIComponent(q));
+          const d2 = await r2.json();
+          found = d2.query?.pages ? Object.values(d2.query.pages).find(p => p.imageinfo)?.imageinfo[0].thumburl : null;
         }
-      }
 
-      if (bulunanGorsel) {
-        imgElement.src = bulunanGorsel;
-        durumYazisi.innerText = `✓ "${temizAd}" görseli eşleşti`;
-      } else {
-        imgElement.src = varsayilanIkon;
-        durumYazisi.innerText = `"${temizAd}" oylamaya eklenmeye hazır`;
-      }
-    } catch (err) {
-      imgElement.src = varsayilanIkon;
-      durumYazisi.innerText = "Oylamaya eklenmeye hazır";
-    }
-  }
-
-  // 4. Ana sayfadaki "Hangi Ürünü Görmek İstersin?" oylama listesine doğrudan ekleme
-  async function oylamaListesineEkle(urunAdi, gorselUrl) {
-    // Sayfadaki mevcut oylama bölümünü bul
-    const basliklar = Array.from(document.querySelectorAll('h2, h3'));
-    const oylamaBaslik = basliklar.find(h => h.innerText.includes('Hangi Ürünü Görmek İstersin'));
-    const oylamaAlani = oylamaBaslik ? oylamaBaslik.parentElement.querySelector('div[class*="grid"], div:not(:empty)') : null;
-
-    // Yeni oylama kartını oluştur (Sitenizin tasarımıyla birebir uyumlu)
-    const yeniKart = document.createElement('div');
-    yeniKart.className = 'card';
-    yeniKart.style.padding = '14px';
-    yeniKart.innerHTML = `
-      <div class="card-img" style="border-radius:12px; margin-bottom:10px;">
-        <img src="${gorselUrl}" alt="${urunAdi}">
-      </div>
-      <div class="card-cat">Müşteri İsteği</div>
-      <h4 class="card-name" style="margin-bottom:8px;">${urunAdi}</h4>
-      <button type="button" class="add-btn" style="width:100%; display:flex; align-items:center; justify-content:center; gap:6px;" onclick="const s=this.querySelector('span'); s.innerText=parseInt(s.innerText)+1; this.disabled=true; this.style.opacity='0.7';">
-        👍 Oy Ver (<span>1</span>)
-      </button>
-    `;
-
-    if (oylamaAlani) {
-      if (oylamaAlani.innerText.includes('yükleniyor')) oylamaAlani.innerHTML = '';
-      oylamaAlani.prepend(yeniKart);
-      oylamaBaslik.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-  }
-
-  // 5. ZT Asistan penceresine direkt Ürün İsteği kutusunu yerleştir
-  function urunIstegiKutusunuEkle(sohbetPenceresi) {
-    if (!sohbetPenceresi || sohbetPenceresi.querySelector('.zt-direkt-istek-kutu')) return;
-
-    const mesajAlani = sohbetPenceresi.querySelector('[class*="body"], [class*="messages"], [class*="chat"]') || sohbetPenceresi.children[1];
-    if (!mesajAlani) return;
-
-    const istekKutu = document.createElement('div');
-    istekKutu.className = 'zt-direkt-istek-kutu';
-    istekKutu.innerHTML = `
-      <h5>🗳 Hangi Ürünü Görmek İstersin?</h5>
-      <div class="zt-istek-onizleme">
-        <img id="zt-istek-img" src="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23FFFDF8'/><text x='50' y='58' font-size='42' text-anchor='middle'>🛍️</text></svg>" alt="Ürün Önizleme">
-        <div>
-          <div id="zt-istek-baslik" style="font-weight:700; font-size:14px; color:#2B241D;">Örn: Tesbih</div>
-          <div id="zt-istek-durum" style="font-size:11px; color:#6B6152; margin-top:2px;">Ürün adını yazın, görseli otomatik gelsin...</div>
-        </div>
-      </div>
-      <input type="text" id="zt-istek-ad-input" class="zt-istek-input" placeholder="İstediğiniz ürünü yazın (örn: Tesbih, Saat)...">
-      <button type="button" id="zt-istek-onay-btn" class="zt-istek-gonder-btn">🗳 Oylama Listesine Ekle</button>
-    `;
-
-    mesajAlani.prepend(istekKutu);
-
-    const input = istekKutu.querySelector('#zt-istek-ad-input');
-    const img = istekKutu.querySelector('#zt-istek-img');
-    const baslik = istekKutu.querySelector('#zt-istek-baslik');
-    const durum = istekKutu.querySelector('#zt-istek-durum');
-    const gonderBtn = istekKutu.querySelector('#zt-istek-onay-btn');
-
-    input.addEventListener('input', function() {
-      const val = this.value;
-      baslik.innerText = val.trim() ? val : "Örn: Tesbih";
-      clearTimeout(aramaZamanlayici);
-      aramaZamanlayici = setTimeout(() => {
-        alakaliGorselBul(val, img, durum);
-      }, 450);
-    });
-<style>
-  .zt-direkt-istek-kutu {
-    background: #FFFDF8;
-    border: 1px solid #DCD5C4;
-    border-radius: 14px;
-    padding: 14px;
-    margin: 10px 0 14px 0;
-    box-shadow: 0 4px 12px rgba(43,36,29,0.06);
-  }
-  .zt-direkt-istek-kutu h5 {
-    margin: 0 0 8px 0;
-    font-family: 'Fraunces', serif;
-    font-size: 15px;
-    color: #2B241D;
-  }
-  .zt-istek-onizleme {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    background: #EDE9DE;
-    padding: 10px;
-    border-radius: 10px;
-    margin-bottom: 10px;
-  }
-  .zt-istek-onizleme img {
-    width: 64px;
-    height: 64px;
-    object-fit: cover;
-    border-radius: 8px;
-    background: #fff;
-    border: 1px solid #DCD5C4;
-    flex-shrink: 0;
-  }
-  .zt-istek-input {
-    width: 100%;
-    padding: 10px 12px;
-    border: 1px solid #DCD5C4;
-    border-radius: 8px;
-    font-size: 13px;
-    margin-bottom: 8px;
-    font-family: 'Work Sans', sans-serif;
-    background: #fff;
-    color: #2B241D;
-  }
-  .zt-istek-gonder-btn {
-    width: 100%;
-    background: #C1443C;
-    color: #fff;
-    padding: 10px;
-    border-radius: 8px;
-    font-weight: 600;
-    font-size: 13px;
-    cursor: pointer;
-    border: none;
-    transition: background 0.15s ease;
-  }
-  .zt-istek-gonder-btn:hover {
-    background: #9E332C;
-  }
-</style>
-
-<script>
-<style>
-  .zt-direkt-istek-kutu { background: #FFFDF8; border: 1px solid #DCD5C4; border-radius: 14px; padding: 14px; margin: 10px 0 14px 0; box-shadow: 0 4px 12px rgba(43,36,29,0.06); }
-  .zt-direkt-istek-kutu h5 { margin: 0 0 8px 0; font-family: 'Fraunces', serif; font-size: 15px; color: #2B241D; }
-  .zt-istek-onizleme { display: flex; align-items: center; gap: 12px; background: #EDE9DE; padding: 10px; border-radius: 10px; margin-bottom: 10px; }
-  .zt-istek-onizleme img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; background: #fff; border: 1px solid #DCD5C4; flex-shrink: 0; }
-  .zt-istek-input { width: 100%; padding: 10px 12px; border: 1px solid #DCD5C4; border-radius: 8px; font-size: 13px; margin-bottom: 8px; font-family: 'Work Sans', sans-serif; background: #fff; color: #2B241D; }
-  .zt-istek-gonder-btn { width: 100%; background: #C1443C; color: #fff; padding: 10px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; border: none; }
-</style>
-
-<script>
-document.addEventListener("DOMContentLoaded", function() {
-  let aramaZamanlayici = null;
-
-  function sagAltButonuGizle() {
-    document.querySelectorAll('button, div, a').forEach(el => {
-      if (getComputedStyle(el).position === 'fixed' && el.innerText && el.innerText.trim().includes('ZT Asistan') && el.offsetHeight < 90) {
-        el.style.setProperty('display', 'none', 'important');
-      }
-    });
-  }
-
-  function pencereyiSuruklenebilirYap(pencere) {
-    if (!pencere || pencere.dataset.suruklenebilir) return;
-    pencere.dataset.suruklenebilir = "true";
-    const tutamac = pencere.querySelector('h4') ? pencere.querySelector('h4').parentElement : pencere.firstElementChild;
-    if (!tutamac) return;
-    tutamac.style.cursor = 'grab';
-    tutamac.style.userSelect = 'none';
-    let baslangicX = 0, baslangicY = 0, ilkSol = 0, ilkUst = 0;
-
-    const suruklemeBaslat = (e) => {
-      if (e.target.tagName === 'BUTTON' || e.target.innerText.trim() === '✕') return;
-      const nokta = e.touches ? e.touches[0] : e;
-      const konum = pencere.getBoundingClientRect();
-      pencere.style.bottom = 'auto'; pencere.style.right = 'auto';
-      pencere.style.left = konum.left + 'px'; pencere.style.top = konum.top + 'px'; pencere.style.margin = '0';
-      baslangicX = nokta.clientX; baslangicY = nokta.clientY;
-      ilkSol = konum.left; ilkUst = konum.top;
-      tutamac.style.cursor = 'grabbing';
-      document.addEventListener('mousemove', surukle);
-      document.addEventListener('mouseup', suruklemeBitir);
-      document.addEventListener('touchmove', surukle, { passive: false });
-      document.addEventListener('touchend', suruklemeBitir);
-    };
-
-    const surukle = (e) => {
-      if (e.cancelable) e.preventDefault();
-      const nokta = e.touches ? e.touches[0] : e;
-      pencere.style.left = Math.max(0, Math.min(ilkSol + (nokta.clientX - baslangicX), window.innerWidth - pencere.offsetWidth)) + 'px';
-      pencere.style.top = Math.max(0, Math.min(ilkUst + (nokta.clientY - baslangicY), window.innerHeight - pencere.offsetHeight)) + 'px';
-    };
-
-    const suruklemeBitir = () => {
-      tutamac.style.cursor = 'grab';
-      document.removeEventListener('mousemove', surukle);
-      document.removeEventListener('mouseup', suruklemeBitir);
-      document.removeEventListener('touchmove', surukle);
-      document.removeEventListener('touchend', suruklemeBitir);
-    };
-
-    tutamac.addEventListener('mousedown', suruklemeBaslat);
-    tutamac.addEventListener('touchstart', suruklemeBaslat, { passive: true });
-  }
-
-  async function alakaliGorselBul(urunAdi, imgElement, durumYazisi) {
-    const temizAd = urunAdi.trim();
-    const ikon = "data:image/svg+xml;utf8,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23FFFDF8'/><text x='50' y='58' font-size='42' text-anchor='middle'>🛍️</text></svg>";
-    if (temizAd.length < 2) { imgElement.src = ikon; durumYazisi.innerText = "Ürün adını yazın, görseli otomatik gelsin..."; return; }
-    durumYazisi.innerText = `"${temizAd}" görseli aranıyor...`;
-    try {
-      const r1 = await fetch("https://wikipedia.org" + encodeURIComponent(temizAd));
-      const d1 = await r1.json();
-      let url = d1.query && d1.query.pages ? Object.values(d1.query.pages).find(p => p.thumbnail)?.thumbnail.source : null;
-      if (!url) {
-        const r2 = await fetch("https://wikimedia.org+" + encodeURIComponent(temizAd));
-        const d2 = await r2.json();
-        url = d2.query && d2.query.pages ? Object.values(d2.query.pages).find(p => p.imageinfo)?.imageinfo[0].thumburl : null;
-      }
-      imgElement.src = url || ikon;
-      durumYazisi.innerText = url ? `✓ "${temizAd}" görseli eşleşti` : `"${temizAd}" oylamaya eklenmeye hazır`;
-    } catch { imgElement.src = ikon; durumYazisi.innerText = "Oylamaya eklenmeye hazır"; }
-  }
-
-  function oylamaListesineEkle(urunAdi, gorselUrl) {
-    const oylamaBaslik = Array.from(document.querySelectorAll('h2, h3')).find(h => h.innerText.includes('Hangi Ürünü Görmek İstersin'));
-    const oylamaAlani = oylamaBaslik ? oylamaBaslik.parentElement.querySelector('div[class*="grid"], div:not(:empty)') : null;
-    if (!oylamaAlani) return;
-    if (oylamaAlani.innerText.includes('yükleniyor')) oylamaAlani.innerHTML = '';
-    const kart = document.createElement('div');
-    kart.className = 'card'; kart.style.padding = '14px';
-    kart.innerHTML = `<div class="card-img" style="border-radius:12px;margin-bottom:10px;"><img src="${gorselUrl}" alt="${urunAdi}"></div><div class="card-cat">Müşteri İsteği</div><h4 class="card-name" style="margin-bottom:8px;">${urunAdi}</h4><button type="button" class="add-btn" style="width:100%;" onclick="const s=this.querySelector('span');s.innerText=parseInt(s.innerText)+1;this.disabled=true;">👍 Oy Ver (<span>1</span>)</button>`;
-    oylamaAlani.prepend(kart);
-  }
-
-  function katalogBilgisiTopla() {
-    return Array.from(document.querySelectorAll('.card')).map(k => {
-      const ad = k.querySelector('.card-name')?.innerText?.trim();
-      const fiyat = k.querySelector('.price')?.innerText?.trim();
-      return (ad && fiyat) ? `- ${ad}: ${fiyat}` : null;
-    }).filter(Boolean).join("\n");
-  }
-
-  function asistaniAktifEt(pencere) {
-    if (!pencere || pencere.dataset.ztHazir) return;
-    const mesajAlani = pencere.querySelector('[class*="body"], [class*="messages"], [class*="chat"]') || pencere.children[1];
-    const input = pencere.querySelector('input:not(#zt-istek-ad-input), textarea');
-    const sendBtn = Array.from(pencere.querySelectorAll('button')).find(b => b.innerText.includes('Gönder') && b.id !== 'zt-istek-onay-btn');
-    if (!mesajAlani || !input || !sendBtn) return;
-    pencere.dataset.ztHazir = "true";
-
-    const ikon = "data:image/svg+xml;utf8,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23FFFDF8'/><text x='50' y='58' font-size='42' text-anchor='middle'>🛍️</text></svg>";
-    const kutu = document.createElement('div');
-    kutu.className = 'zt-direkt-istek-kutu';
-    kutu.innerHTML = `<h5>🗳 Hangi Ürünü Görmek İstersin?</h5><div class="zt-istek-onizleme"><img id="zt-istek-img" src="${ikon}"><div><div id="zt-istek-baslik" style="font-weight:700;font-size:14px;">Örn: Tesbih</div><div id="zt-istek-durum" style="font-size:11px;color:#6B6152;">Ürün adını yazın, görseli otomatik gelsin...</div></div></div><input type="text" id="zt-istek-ad-input" class="zt-istek-input" placeholder="İstediğiniz ürünü yazın..."><button type="button" id="zt-istek-onay-btn" class="zt-istek-gonder-btn">🗳 Oylama Listesine Ekle</button>`;
-    mesajAlani.prepend(kutu);
-
-    const iInput = kutu.querySelector('#zt-istek-ad-input'), iImg = kutu.querySelector('#zt-istek-img'), iBaslik = kutu.querySelector('#zt-istek-baslik'), iDurum = kutu.querySelector('#zt-istek-durum');
-    iInput.addEventListener('input', function() {
-      iBaslik.innerText = this.value.trim() || "Örn: Tesbih";
-      clearTimeout(aramaZamanlayici);
-      aramaZamanlayici = setTimeout(() => alakaliGorselBul(this.value, iImg, iDurum), 450);
-    });
-
-    function balonEkle(metin, kim) {
-      const div = document.createElement('div');
-      div.style.cssText = kim === 'user' ? "background:#111827;color:#fff;padding:10px 14px;border-radius:14px;margin:6px 0 6px auto;max-width:82%;font-size:13px;" : "background:#FFFDF8;color:#2B241D;border:1px solid #DCD5C4;padding:10px 14px;border-radius:14px;margin:6px auto 6px 0;max-width:85%;font-size:13px;";
-      div.innerText = metin;
-      mesajAlani.appendChild(div);
-      mesajAlani.scrollTop = mesajAlani.scrollHeight;
-      return div;
-    }
-
-    kutu.querySelector('#zt-istek-onay-btn').addEventListener('click', function() {
-      const urun = iInput.value.trim();
-      if (!urun) return iInput.focus();
-      oylamaListesineEkle(urun, iImg.src);
-      balonEkle(`"${urun}" oylama listesine eklendi!`, 'bot');
-      iDurum.innerText = `✅ "${urun}" eklendi!`; iInput.value = '';
-    });
-
-    const yeniBtn = sendBtn.cloneNode(true);
-    sendBtn.parentNode.replaceChild(yeniBtn, sendBtn);
-
-    async function aiMesajGonder() {
-      const soru = input.value.trim();
-      if (!soru) return;
-      input.value = "";
-      balonEkle(soru, 'user');
-      const yukleniyor = balonEkle("Yazıyor...", 'bot');
-      try {
-        const { data, error } = await sb.functions.invoke('zt-asistan', { body: { message: soru, catalogContext: katalogBilgisiTopla() } });
-        if (error) throw error;
-        yukleniyor.innerText = data.reply;
+        imgEl.src = found || ZT_DEFAULT_ICON;
+        statusEl.innerText = found ? `✓ "${q}" görseli eşleşti` : `"${q}" oylamaya eklenmeye hazır`;
       } catch {
-        yukleniyor.innerText = "Şu an yanıt oluşturamıyorum, WhatsApp hattımızdan bize ulaşabilirsiniz.";
+        imgEl.src = ZT_DEFAULT_ICON;
+        statusEl.innerText = "Oylamaya eklenmeye hazır";
       }
-    }<style>
-  .zt-direkt-istek-kutu { background: #FFFDF8; border: 1px solid #DCD5C4; border-radius: 14px; padding: 14px; margin: 10px 0 14px 0; box-shadow: 0 4px 12px rgba(43,36,29,0.06); }
-  .zt-direkt-istek-kutu h5 { margin: 0 0 8px 0; font-family: 'Fraunces', serif; font-size: 15px; color: #2B241D; }
-  .zt-istek-onizleme { display: flex; align-items: center; gap: 12px; background: #EDE9DE; padding: 10px; border-radius: 10px; margin-bottom: 10px; }
-  .zt-istek-onizleme img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; background: #fff; border: 1px solid #DCD5C4; flex-shrink: 0; }
-  .zt-istek-input { width: 100%; padding: 10px 12px; border: 1px solid #DCD5C4; border-radius: 8px; font-size: 13px; margin-bottom: 8px; font-family: 'Work Sans', sans-serif; background: #fff; color: #2B241D; }
-  .zt-istek-gonder-btn { width: 100%; background: #C1443C; color: #fff; padding: 10px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; border: none; }
-</style>
-
-<script>
-document.addEventListener("DOMContentLoaded", function() {
-  let aramaZamanlayici = null;
-  const VARSAYILAN_IKON = "data:image/svg+xml;utf8,%3Csvg xmlns='http://w3.org' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23FFFDF8'/%3E%3Ctext x='50' y='58' font-size='42' text-anchor='middle'%3E🛍️%3C/text%3E%3C/svg%3E";
-
-  function sagAltButonuGizle() {
-    document.querySelectorAll('button, div, a').forEach(el => {
-      if (getComputedStyle(el).position === 'fixed' && el.innerText && el.innerText.trim().includes('ZT Asistan') && el.offsetHeight < 90) {
-        el.style.setProperty('display', 'none', 'important');
-      }
-    });
+    }, 450);
   }
 
-  function pencereyiSuruklenebilirYap(pencere) {
-    if (!pencere || pencere.dataset.suruklenebilir) return;
-    pencere.dataset.suruklenebilir = "true";
-    const tutamac = pencere.querySelector('h4') ? pencere.querySelector('h4').parentElement : pencere.firstElementChild;
-    if (!tutamac) return;
-    tutamac.style.cursor = 'grab';
-    tutamac.style.userSelect = 'none';
-    let baslangicX = 0, baslangicY = 0, ilkSol = 0, ilkUst = 0;
+  // 4. Ürün isteğini ana sayfadaki oylama listesine ekleme
+  function submitZTProductRequest() {
+    const inputEl = document.getElementById("zt-req-input");
+    const imgEl = document.getElementById("zt-req-img");
+    const statusEl = document.getElementById("zt-req-status");
+    const name = inputEl.value.trim();
 
-    const suruklemeBaslat = (e) => {
-      if (e.target.tagName === 'BUTTON' || e.target.innerText.trim() === '✕') return;
-      const nokta = e.touches ? e.touches[0] : e;
-      const konum = pencere.getBoundingClientRect();
-      pencere.style.bottom = 'auto'; pencere.style.right = 'auto';
-      pencere.style.left = konum.left + 'px'; pencere.style.top = konum.top + 'px'; pencere.style.margin = '0';
-      baslangicX = nokta.clientX; baslangicY = nokta.clientY;
-      ilkSol = konum.left; ilkUst = konum.top;
-      tutamac.style.cursor = 'grabbing';
-      document.addEventListener('mousemove', surukle);
-      document.addEventListener('mouseup', suruklemeBitir);
-      document.addEventListener('touchmove', surukle, { passive: false });
-      document.addEventListener('touchend', suruklemeBitir);
-    };
-
-    const surukle = (e) => {
-      if (e.cancelable) e.preventDefault();
-      const nokta = e.touches ? e.touches[0] : e;
-      pencere.style.left = Math.max(0, Math.min(ilkSol + (nokta.clientX - baslangicX), window.innerWidth - pencere.offsetWidth)) + 'px';
-      pencere.style.top = Math.max(0, Math.min(ilkUst + (nokta.clientY - baslangicY), window.innerHeight - pencere.offsetHeight)) + 'px';
-    };
-
-    const suruklemeBitir = () => {
-      tutamac.style.cursor = 'grab';
-      document.removeEventListener('mousemove', surukle);
-      document.removeEventListener('mouseup', suruklemeBitir);
-      document.removeEventListener('touchmove', surukle);
-      document.removeEventListener('touchend', suruklemeBitir);
-    };
-
-    tutamac.addEventListener('mousedown', suruklemeBaslat);
-    tutamac.addEventListener('touchstart', suruklemeBaslat, { passive: true });
-  }
-
-  async function alakaliGorselBul(urunAdi, imgElement, durumYazisi) {
-    const temizAd = urunAdi.trim();
-    if (temizAd.length < 2) { imgElement.src = VARSAYILAN_IKON; durumYazisi.innerText = "Ürün adını yazın, görseli otomatik gelsin..."; return; }
-    durumYazisi.innerText = `"${temizAd}" görseli aranıyor...`;
-    try {
-      const host1 = ["tr", "wikipedia", "org"].join(".");
-      const r1 = await fetch("https://" + host1 + "/w/api.php?action=query&generator=search&gsrlimit=3&prop=pageimages&pithumbsize=300&format=json&origin=*&gsrsearch=" + encodeURIComponent(temizAd));
-      const d1 = await r1.json();
-      let url = d1.query && d1.query.pages ? Object.values(d1.query.pages).find(p => p.thumbnail)?.thumbnail.source : null;
-      if (!url) {
-        const host2 = ["commons", "wikimedia", "org"].join(".");
-        const r2 = await fetch("https://" + host2 + "/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=3&prop=imageinfo&iiprop=url&iiurlwidth=300&format=json&origin=*&gsrsearch=filetype:bitmap+" + encodeURIComponent(temizAd));
-        const d2 = await r2.json();
-        url = d2.query && d2.query.pages ? Object.values(d2.query.pages).find(p => p.imageinfo)?.imageinfo[0].thumburl : null;
-      }
-      imgElement.src = url || VARSAYILAN_IKON;
-      durumYazisi.innerText = url ? `✓ "${temizAd}" görseli eşleşti` : `"${temizAd}" oylamaya eklenmeye hazır`;
-    } catch { imgElement.src = VARSAYILAN_IKON; durumYazisi.innerText = "Oylamaya eklenmeye hazır"; }
-  }
-
-  function oylamaListesineEkle(urunAdi, gorselUrl) {
-    const oylamaBaslik = Array.from(document.querySelectorAll('h2, h3')).find(h => h.innerText.includes('Hangi Ürünü Görmek İstersin'));
-    const oylamaAlani = oylamaBaslik ? oylamaBaslik.parentElement.querySelector('div[class*="grid"], div:not(:empty)') : null;
-    if (!oylamaAlani) return;
-    if (oylamaAlani.innerText.includes('yükleniyor')) oylamaAlani.innerHTML = '';
-    const kart = document.createElement('div');
-    kart.className = 'card'; kart.style.padding = '14px';
-    kart.innerHTML = `<div class="card-img" style="border-radius:12px;margin-bottom:10px;"><img src="${gorselUrl}" alt="${urunAdi}"></div><div class="card-cat">Müşteri İsteği</div><h4 class="card-name" style="margin-bottom:8px;">${urunAdi}</h4><button type="button" class="add-btn" style="width:100%;" onclick="const s=this.querySelector('span');s.innerText=parseInt(s.innerText)+1;this.disabled=true;">👍 Oy Ver (<span>1</span>)</button>`;
-    oylamaAlani.prepend(kart);
-  }
-
-  function katalogBilgisiTopla() {
-    return Array.from(document.querySelectorAll('.card')).map(k => {
-      const ad = k.querySelector('.card-name')?.innerText?.trim();
-      const fiyat = k.querySelector('.price')?.innerText?.trim();
-      return (ad && fiyat) ? `- ${ad}: ${fiyat}` : null;
-    }).filter(Boolean).join("\n");
-  }
-
-  function asistaniAktifEt(pencere) {
-    if (!pencere || pencere.dataset.ztHazir) return;
-    const mesajAlani = pencere.querySelector('[class*="body"], [class*="messages"], [class*="chat"]') || pencere.children[1];
-    const input = pencere.querySelector('input:not(#zt-istek-ad-input), textarea');
-    const sendBtn = Array.from(pencere.querySelectorAll('button')).find(b => b.innerText.includes('Gönder') && b.id !== 'zt-istek-onay-btn');
-    if (!mesajAlani || !input || !sendBtn) return;
-    pencere.dataset.ztHazir = "true";
-
-    const kutu = document.createElement('div');
-    kutu.className = 'zt-direkt-istek-kutu';
-    kutu.innerHTML = `<h5>🗳 Hangi Ürünü Görmek İstersin?</h5><div class="zt-istek-onizleme"><img id="zt-istek-img" src="${VARSAYILAN_IKON}"><div><div id="zt-istek-baslik" style="font-weight:700;font-size:14px;">Örn: Tesbih</div><div id="zt-istek-durum" style="font-size:11px;color:#6B6152;">Ürün adını yazın, görseli otomatik gelsin...</div></div></div><input type="text" id="zt-istek-ad-input" class="zt-istek-input" placeholder="İstediğiniz ürünü yazın..."><button type="button" id="zt-istek-onay-btn" class="zt-istek-gonder-btn">🗳 Oylama Listesine Ekle</button>`;
-    mesajAlani.prepend(kutu);
-
-    const iInput = kutu.querySelector('#zt-istek-ad-input'), iImg = kutu.querySelector('#zt-istek-img'), iBaslik = kutu.querySelector('#zt-istek-baslik'), iDurum = kutu.querySelector('#zt-istek-durum');
-    iInput.addEventListener('input', function() {
-      iBaslik.innerText = this.value.trim() || "Örn: Tesbih";
-      clearTimeout(aramaZamanlayici);
-      aramaZamanlayici = setTimeout(() => alakaliGorselBul(this.value, iImg, iDurum), 450);
-    });
-
-    function balonEkle(metin, kim) {
-      const div = document.createElement('div');
-      div.style.cssText = kim === 'user' ? "background:#111827;color:#fff;padding:10px 14px;border-radius:14px;margin:6px 0 6px auto;max-width:82%;font-size:13px;" : "background:#FFFDF8;color:#2B241D;border:1px solid #DCD5C4;padding:10px 14px;border-radius:14px;margin:6px auto 6px 0;max-width:85%;font-size:13px;";
-      div.innerText = metin;
-      mesajAlani.appendChild(div);
-      mesajAlani.scrollTop = mesajAlani.scrollHeight;
-      return div;
+    if (!name) {
+      inputEl.focus();
+      return;
     }
 
-    kutu.querySelector('#zt-istek-onay-btn').addEventListener('click', function() {
-      const urun = iInput.value.trim();
-      if (!urun) return iInput.focus();
-      oylamaListesineEkle(urun, iImg.src);
-      balonEkle(`"${urun}" oylama listesine eklendi!`, 'bot');
-      iDurum.innerText = `✅ "${urun}" eklendi!`; iInput.value = '';
-    });
+    const voteHeading = Array.from(document.querySelectorAll('h2, h3')).find(h => h.innerText.includes('Hangi Ürünü Görmek İstersin'));
+    const voteGrid = voteHeading ? voteHeading.parentElement.querySelector('div[class*="grid"], div:not(:empty)') : null;
 
-    const yeniBtn = sendBtn.cloneNode(true);
-    sendBtn.parentNode.replaceChild(yeniBtn, sendBtn);
-
-    async function aiMesajGonder() {
-      const soru = input.value.trim();
-      if (!soru) return;
-      input.value = "";
-      balonEkle(soru, 'user');
-      const yukleniyor = balonEkle("Yazıyor...", 'bot');
-      try {
-        const { data, error } = await sb.functions.invoke('zt-asistan', { body: { message: soru, catalogContext: katalogBilgisiTopla() } });
-        if (error) throw error;
-        yukleniyor.innerText = data.reply;
-      } catch {
-        yukleniyor.innerText = "Şu an yanıt oluşturamıyorum, WhatsApp hattımızdan bize ulaşabilirsiniz.";
-      }
-    }
-
-<style>.zt-direkt-istek-kutu{background:#FFFDF8;border:1px solid #DCD5C4;border-radius:14px;padding:12px;margin:8px 0 12px}.zt-direkt-istek-kutu h5{margin:0 0 8px;font-family:'Fraunces',serif;font-size:15px;color:#2B241D}.zt-istek-onizleme{display:flex;align-items:center;gap:10px;background:#EDE9DE;padding:8px;border-radius:10px;margin-bottom:8px}.zt-istek-onizleme img{width:56px;height:56px;object-fit:cover;border-radius:8px;background:#fff;border:1px solid #DCD5C4}.zt-istek-input{width:100%;padding:9px 11px;border:1px solid #DCD5C4;border-radius:8px;font-size:13px;margin-bottom:8px;background:#fff}.zt-istek-gonder-btn{width:100%;background:#C1443C;color:#fff;padding:9px;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer;border:none}</style>
-<script>
-document.addEventListener("DOMContentLoaded",function(){
-let t=null;const I="data:image/svg+xml;utf8,%3Csvg xmlns='http://w3.org' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23FFFDF8'/%3E%3Ctext x='50' y='58' font-size='42' text-anchor='middle'%3E🛍️%3C/text%3E%3C/svg%3E";
-function gizle(){document.querySelectorAll('button,div,a').forEach(e=>{if(getComputedStyle(e).position==='fixed'&&e.innerText&&e.innerText.trim().includes('ZT Asistan')&&e.offsetHeight<90)e.style.setProperty('display','none','important')})}
-function surukle(p){if(!p||p.dataset.drg)return;p.dataset.drg="1";const h=p.querySelector('h4')?p.querySelector('h4').parentElement:p.firstElementChild;if(!h)return;h.style.cursor='grab';let x=0,y=0,l=0,u=0;const down=e=>{if(e.target.tagName==='BUTTON'||e.target.innerText.trim()==='✕')return;const n=e.touches?e.touches[0]:e,r=p.getBoundingClientRect();p.style.bottom='auto';p.style.right='auto';p.style.left=r.left+'px';p.style.top=r.top+'px';p.style.margin='0';x=n.clientX;y=n.clientY;l=r.left;u=r.top;document.addEventListener('mousemove',move);document.addEventListener('mouseup',up);document.addEventListener('touchmove',move,{passive:false});document.addEventListener('touchend',up)};const move=e=>{if(e.cancelable)e.preventDefault();const n=e.touches?e.touches[0]:e;p.style.left=Math.max(0,Math.min(l+(n.clientX-x),window.innerWidth-p.offsetWidth))+'px';p.style.top=Math.max(0,Math.min(u+(n.clientY-y),window.innerHeight-p.offsetHeight))+'px'};const up=()=>{document.removeEventListener('mousemove',move);document.removeEventListener('mouseup',up);document.removeEventListener('touchmove',move);document.removeEventListener('touchend',up)};h.addEventListener('mousedown',down);h.addEventListener('touchstart',down,{passive:true})}
-async function resimBul(ad,img,drm){const q=ad.trim();if(q.length<2){img.src=I;drm.innerText="Ürün adını yazın, görseli gelsin...";return}drm.innerText=`"${q}" aranıyor...`;try{const r1=await fetch("https://"+["tr","wikipedia","org"].join(".")+"/w/api.php?action=query&generator=search&gsrlimit=3&prop=pageimages&pithumbsize=300&format=json&origin=*&gsrsearch="+encodeURIComponent(q)),d1=await r1.json();let u=d1.query?.pages?Object.values(d1.query.pages).find(p=>p.thumbnail)?.thumbnail.source:null;if(!u){const r2=await fetch("https://"+["commons","wikimedia","org"].join(".")+"/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=3&prop=imageinfo&iiprop=url&iiurlwidth=300&format=json&origin=*&gsrsearch=filetype:bitmap+"+encodeURIComponent(q)),d2=await r2.json();u=d2.query?.pages?Object.values(d2.query.pages).find(p=>p.imageinfo)?.imageinfo[0].thumburl:null}img.src=u||I;drm.innerText=u?`✓ "${q}" görseli eşleşti`:`"${q}" eklenmeye hazır`}catch{img.src=I;drm.innerText="Eklenmeye hazır"}}
-function oylamayaEkle(ad,src){const b=Array.from(document.querySelectorAll('h2,h3')).find(h=>h.innerText.includes('Hangi Ürünü Görmek İstersin')),a=b?b.parentElement.querySelector('div[class*="grid"],div:not(:empty)'):null;if(!a)return;if(a.innerText.includes('yükleniyor'))a.innerHTML='';const k=document.createElement('div');k.className='card';k.style.padding='14px';k.innerHTML=`<div class="card-img" style="border-radius:12px;margin-bottom:10px"><img src="${src}" alt="${ad}"></div><div class="card-cat">Müşteri İsteği</div><h4 class="card-name" style="margin-bottom:8px">${ad}</h4><button type="button" class="add-btn" style="width:100%" onclick="const s=this.querySelector('span');s.innerText=parseInt(s.innerText)+1;this.disabled=true">👍 Oy Ver (<span>1</span>)</button>`;a.prepend(k)}
-function kur(p){if(!p||p.dataset.ztOk)return;const m=p.querySelector('[class*="body"],[class*="messages"],[class*="chat"]')||p.children[1],inp=p.querySelector('input:not(#zt-istek-ad-input),textarea'),btn=Array.from(p.querySelectorAll('button')).find(b=>b.innerText.includes('Gönder')&&b.id!=='zt-istek-onay-btn');if(!m||!inp||!btn)return;p.dataset.ztOk="1";const k=document.createElement('div');k.className='zt-direkt-istek-kutu';k.innerHTML=`<h5>🗳 Hangi Ürünü Görmek İstersin?</h5><div class="zt-istek-onizleme"><img id="zt-istek-img" src="${I}"><div><div id="zt-istek-baslik" style="font-weight:700;font-size:14px">Örn: Tesbih</div><div id="zt-istek-durum" style="font-size:11px;color:#6B6152">Ürün adını yazın, görseli gelsin...</div></div></div><input type="text" id="zt-istek-ad-input" class="zt-istek-input" placeholder="İstediğiniz ürünü yazın..."><button type="button" id="zt-istek-onay-btn" class="zt-istek-gonder-btn">🗳 Oylama Listesine Ekle</button>`;m.prepend(k);const ii=k.querySelector('#zt-istek-ad-input'),im=k.querySelector('#zt-istek-img'),ib=k.querySelector('#zt-istek-baslik'),id=k.querySelector('#zt-istek-durum');ii.addEventListener('input',function(){ib.innerText=this.value.trim()||"Örn: Tesbih";clearTimeout(t);t=setTimeout(()=>resimBul(this.value,im,id),450)});const balon=(txt,who)=>{const d=document.createElement('div');d.style.cssText=who==='u'?"background:#111827;color:#fff;padding:10px 14px;border-radius:14px;margin:6px 0 6px auto;max-width:82%;font-size:13px":"background:#FFFDF8;color:#2B241D;border:1px solid #DCD5C4;padding:10px 14px;border-radius:14px;margin:6px auto 6px 0;max-width:85%;font-size:13px";d.innerText=txt;m.appendChild(d);m.scrollTop=m.scrollHeight;return d};k.querySelector('#zt-istek-onay-btn').addEventListener('click',function(){const u=ii.value.trim();if(!u)return ii.focus();oylamayaEkle(u,im.src);balon(`"${u}" oylama listesine eklendi!`,'b');id.innerText=`✅ "${u}" eklendi!`;ii.value=''});const nb=btn.cloneNode(true);btn.parentNode.replaceChild(nb,btn);const gonder=async()=>{const q=inp.value.trim();if(!q)return;inp.value="";balon(q,'u');const y=balon("Yazıyor...",'b');const kat=Array.from(document.querySelectorAll('.card')).map(c=>{const a=c.querySelector('.card-name')?.innerText?.trim(),f=c.querySelector('.price')?.innerText?.trim();return(a&&f)?`- ${a}: ${f}`:null}).filter(Boolean).join("\n");try{const{data,error}=await sb.functions.invoke('zt-asistan',{body:{message:q,catalogContext:kat}});if(error)throw error;y.innerText=data.reply}catch{y.innerText="Şu an yanıt oluşturamıyorum, WhatsApp hattımızdan bize ulaşabilirsiniz."}};nb.addEventListener('click',e=>{e.preventDefault();gonder()});inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();gonder()}})}
-gizle();setInterval(()=>{gizle();document.querySelectorAll('div').forEach(e=>{if(getComputedStyle(e).position==='fixed'&&e.innerText&&e.innerText.includes('ZT Asistan')&&e.offsetHeight>=200){surukle(e);kur(e)}})},400);
-});
-</script>
-</body>
-</html>
+    if (voteGrid) {
+      if (voteGrid.innerText.includes('yükleniyor')) voteGrid.innerHTML = '';
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.style.padding = '14px';
+      card.innerHTML = `
+        <div class="card-img" style="border-radius:12px; margin-bottom:10px;"><img src="${imgEl.src}" alt="${name}"></div>
+        <div class="card-cat">Müşteri İsteği</div>
+        <h4 class="card-name" style="margin-bottom:8px;">${name}</h4>
+        </html>
