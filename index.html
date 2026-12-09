@@ -2032,8 +2032,31 @@ window.fillProductWithZT = async function () {
     if (p.name) n.value = String(p.name).trim();
     if (p.description) d.value = String(p.description).trim();
 
-    const matched = matchCategory(p.category, `${p.name || raw} ${p.description || ""}`, categories);
-    if (matched) cat.value = matched;
+    const norm = s => String(s || "").toLocaleLowerCase("tr").trim();
+    const target = norm(p.category);
+    const text = `${target} ${norm(p.name || raw)} ${norm(p.description)}`;
+    const rules = [
+      ["Parfüm & Kozmetik", ["parfüm", "edp", "edt", "deodorant", "krem", "serum", "ruj", "maskara", "kozmetik"]],
+      ["Giyim & Ayakkabı", ["tişört", "t-shirt", "gömlek", "pantolon", "mont", "ceket", "sweat", "ayakkabı", "sneaker", "bot", "çorap"]],
+      ["Elektrik & Elektronik", ["kulaklık", "şarj", "kablo", "powerbank", "bluetooth", "hoparlör", "adaptör", "mouse", "klavye", "led"]],
+      ["Hırdavat & Bahçe", ["matkap", "tornavida", "pense", "anahtar", "silikon", "bant", "bahçe", "hortum", "budama"]],
+      ["Kamp & Outdoor", ["çadır", "termos", "matara", "kamp", "fener", "uyku tulumu", "sırt çantası"]],
+      ["Ev & Yaşam", ["kupa", "bardak", "havlu", "yastık", "nevresim", "organizer", "mutfak", "kahve"]],
+      ["Oyuncak & Hediyelik", ["oyuncak", "lego", "peluş", "figür", "hediye", "kutu", "tesbih"]],
+      ["Oto & Aksesuar", ["araç", "oto", "torpido", "silecek", "paspas", "telefon tutucu"]],
+      ["Sağlık & Kişisel Bakım", ["tıraş", "diş", "epilasyon", "masaj", "tansiyon", "vitamin", "bakım"]],
+      ["Saat, Takı & Gözlük", ["saat", "gözlük", "kolye", "bileklik", "yüzük", "küpe"]]
+    ];
+
+    let chosen = categories.find(c => norm(c) === target);
+    if (!chosen && target && target !== "diğer") {
+      chosen = categories.find(c => norm(c).includes(target) || target.includes(norm(c)));
+    }
+    if (!chosen) {
+      const hit = rules.find(([catName, kws]) => categories.includes(catName) && kws.some(k => text.includes(norm(k))));
+      chosen = hit ? hit[0] : (categories.includes("Diğer") ? "Diğer" : categories[0]);
+    }
+    if (chosen) cat.value = chosen;
 
     showToast("✨ Dolduruldu!");
   } catch (err) {
@@ -2044,39 +2067,5 @@ window.fillProductWithZT = async function () {
     btn.disabled = false;
   }
 };
-
-function matchCategory(aiCat, fallbackText, categories) {
-  const norm = s => String(s || "").toLocaleLowerCase("tr").trim();
-  const target = norm(aiCat);
-
-  const exact = categories.find(c => norm(c) === target);
-  if (exact) return exact;
-
-  if (target && target !== "diğer") {
-    const partial = categories.find(c => norm(c).includes(target) || target.includes(norm(c)));
-    if (partial) return partial;
-  }
-
-  const text = `${target} ${norm(fallbackText)}`;
-  const rules = [
-    ["Parfüm & Kozmetik", ["parfüm", "edp", "edt", "deodorant", "krem", "serum", "ruj", "maskara", "kozmetik"]],
-    ["Giyim & Ayakkabı", ["tişört", "t-shirt", "gömlek", "pantolon", "mont", "ceket", "sweat", "ayakkabı", "sneaker", "bot", "çorap"]],
-    ["Elektrik & Elektronik", ["kulaklık", "şarj", "kablo", "powerbank", "bluetooth", "hoparlör", "adaptör", "mouse", "klavye", "led"]],
-    ["Hırdavat & Bahçe", ["matkap", "tornavida", "pense", "anahtar", "silikon", "bant", "bahçe", "hortum", "budama"]],
-    ["Kamp & Outdoor", ["çadır", "termos", "matara", "kamp", "fener", "uyku tulumu", "sırt çantası"]],
-    ["Ev & Yaşam", ["kupa", "bardak", "havlu", "yastık", "nevresim", "organizer", "mutfak", "kahve"]],
-    ["Oyuncak & Hediyelik", ["oyuncak", "lego", "peluş", "figür", "hediye", "kutu", "tesbih"]],
-    ["Oto & Aksesuar", ["araç", "oto", "torpido", "silecek", "paspas", "telefon tutucu"]],
-    ["Sağlık & Kişisel Bakım", ["tıraş", "diş", "epilasyon", "masaj", "tansiyon", "vitamin", "bakım"]],
-    ["Saat, Takı & Gözlük", ["saat", "gözlük", "kolye", "bileklik", "yüzük", "küpe"]]
-  ];
-
-  for (const [catName, keywords] of rules) {
-    if (categories.includes(catName) && keywords.some(k => text.includes(norm(k)))) {
-      return catName;
-    }
-  }
-  return categories.includes("Diğer") ? "Diğer" : categories[0];
-}
 </script>
 </html>
