@@ -2048,7 +2048,10 @@ window.fillProductWithZT = async function () {
       ["Saat, Takı & Gözlük", ["saat", "gözlük", "kolye", "bileklik", "yüzük", "küpe"]]
     ];
 
-    let chosen = categories.find(c => norm(c) === target);
+    let chosen = (target && target !== "diğer")
+  ? categories.find(c => norm(c) === target)
+  : null;
+
     if (!chosen && target && target !== "diğer") {
       chosen = categories.find(c => norm(c).includes(target) || target.includes(norm(c)));
     }
