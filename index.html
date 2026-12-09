@@ -2029,7 +2029,6 @@ window.fillProductWithZT = async function () {
     const matchJson = rawReply.match(/\{[\s\S]*\}/);
     const p = JSON.parse(matchJson ? matchJson[0] : "{}");
 
-    if (p.name) n.value = String(p.name).trim();
         if (p.name) n.value = String(p.name).trim();
 
     const norm = s => String(s || "").toLocaleLowerCase("tr").trim();
