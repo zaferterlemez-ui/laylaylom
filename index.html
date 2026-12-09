@@ -1970,8 +1970,113 @@ function handleZTSubmit(e){e.preventDefault();const i=document.getElementById("z
     return origZtCall.call(this, payload);
   };
 })();
+<script>
+window.fillProductWithZT = async function () {
+  const btn = document.getElementById("ztAdminGenBtn");
+  const n = document.getElementById("pName");
+  const cat = document.getElementById("pCategory");
+  const d = document.getElementById("pDesc");
+  const fi = document.getElementById("pImageFile");
+
+  const raw = n.value.trim();
+  const hasF = fi.files && fi.files.length > 0;
+  if (!raw && !hasF) {
+    showToast("Önce ürün adı yazın veya fotoğraf seçin!");
+    return;
+  }
+
+  const categories = Array.from(cat.options).map(o => o.value);
+  const old = btn.innerHTML;
+  btn.innerHTML = "⏳ ZT Asistan hazırlıyor...";
+  btn.disabled = true;
+
+  try {
+    let b64 = null;
+    if (hasF) {
+      b64 = await new Promise(res => {
+        const r = new FileReader();
+        r.onload = e => {
+          const img = new Image();
+          img.onerror = () => res(null);
+          img.onload = () => {
+            const cv = document.createElement("canvas");
+            const sc = Math.min(1, 800 / Math.max(img.width, img.height));
+            cv.width = Math.round(img.width * sc);
+            cv.height = Math.round(img.height * sc);
+            cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+            res(cv.toDataURL("image/jpeg", 0.8).split(",")[1]);
+          };
+          img.src = e.target.result;
+        };
+        r.readAsDataURL(fi.files[0]);
+      });
+    }
+
+    const { data, error } = await sb.functions.invoke("zt-asistan", {
+      body: {
+        type: "product_gen",
+        message: raw,
+        imageBase64: b64,
+        categories
+      }
+    });
+    if (error) throw error;
+
+    const clean = String(data?.reply || "{}")
+      .replace(/```(?:json)?/gi, "")
+      .replace(/```/g, "")
+      .trim();
+    const p = JSON.parse(clean);
+
+    if (p.name) n.value = p.name.trim();
+    if (p.description) d.value = p.description.trim();
+
+    const matched = matchCategory(p.category, `${p.name || raw} ${p.description || ""}`, categories);
+    if (matched) cat.value = matched;
+
+    showToast("✨ Dolduruldu!");
+  } catch (err) {
+    showToast("Hata: " + (err.message || "Oluşturulamadı"));
+  } finally {
+    btn.innerHTML = old;
+    btn.disabled = false;
+  }
+};
+
+function matchCategory(aiCat, fallbackText, categories) {
+  const norm = s => String(s || "").toLocaleLowerCase("tr").trim();
+  const target = norm(aiCat);
+
+  const exact = categories.find(c => norm(c) === target);
+  if (exact) return exact;
+
+  if (target && target !== "diğer") {
+    const partial = categories.find(c => norm(c).includes(target) || target.includes(norm(c)));
+    if (partial) return partial;
+  }
+
+  const text = `${target} ${norm(fallbackText)}`;
+  const rules = [
+    ["Parfüm & Kozmetik", ["parfüm", "edp", "edt", "deodorant", "krem", "serum", "ruj", "maskara", "kozmetik"]],
+    ["Giyim & Ayakkabı", ["tişört", "t-shirt", "gömlek", "pantolon", "mont", "ceket", "sweat", "ayakkabı", "sneaker", "bot", "çorap"]],
+    ["Elektrik & Elektronik", ["kulaklık", "şarj", "kablo", "powerbank", "bluetooth", "hoparlör", "adaptör", "mouse", "klavye", "led"]],
+    ["Hırdavat & Bahçe", ["matkap", "tornavida", "pense", "anahtar", "silikon", "bant", "bahçe", "hortum", "budama"]],
+    ["Kamp & Outdoor", ["çadır", "termos", "matara", "kamp", "fener", "uyku tulumu", "sırt çantası"]],
+    ["Ev & Yaşam", ["kupa", "bardak", "havlu", "yastık", "nevresim", "organizer", "mutfak", "kahve"]],
+    ["Oyuncak & Hediyelik", ["oyuncak", "lego", "peluş", "figür", "hediye", "kutu", "tesbih"]],
+    ["Oto & Aksesuar", ["araç", "oto", "torpido", "silecek", "pasPas", "telefon tutucu"]],
+    ["Sağlık & Kişisel Bakım", ["tıraş", "diş", "epilasyon", "masaj", "tansiyon", "vitamin", "bakım"]],
+    ["Saat, Takı & Gözlük", ["saat", "gözlük", "kolye", "bileklik", "yüzük", "küpe"]]
+  ];
+
+  for (const [catName, keywords] of rules) {
+    if (categories.includes(catName) && keywords.some(k => text.includes(norm(k)))) {
+      return catName;
+    }
+  }
+  return categories.includes("Diğer") ? "Diğer" : categories[0];
+}
 </script>
 
-<script>window.fillProductWithZT=async function(){const btn=document.getElementById("ztAdminGenBtn"),n=document.getElementById("pName"),cat=document.getElementById("pCategory"),d=document.getElementById("pDesc"),fi=document.getElementById("pImageFile");const raw=n.value.trim(),hasF=fi.files&&fi.files.length>0;if(!raw&&!hasF){showToast("Önce ürün adı yazın veya fotoğraf seçin!");return}const old=btn.innerHTML;btn.innerHTML="⏳ ZT Asistan hazırlıyor...";btn.disabled=true;try{let b64=null;if(hasF){b64=await new Promise(res=>{const r=new FileReader();r.onload=e=>{const img=new Image();img.onerror=()=>res(null);img.onload=()=>{const cv=document.createElement("canvas"),sc=Math.min(1,800/Math.max(img.width,img.height));cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);res(cv.toDataURL("image/jpeg",0.8).split(",")[1])};img.src=e.target.result};r.readAsDataURL(fi.files[0])})}const{data,error}=await sb.functions.invoke("zt-asistan",{body:{type:"product_gen",message:raw,imageBase64:b64}});if(error)throw error;const p=JSON.parse(String(data.reply||"{}").replace(/```(?:json)?/gi,"").trim());if(p.name)n.value=p.name;if(p.description)d.value=p.description;if(p.category){for(const opt of cat.options){if(opt.value===p.category){cat.value=p.category;break}}}showToast("✨ Dolduruldu!")}catch(err){showToast("Hata: "+(err.message||"Oluşturulamadı"))}finally{btn.innerHTML=old;btn.disabled=false}};</script></html>
 
 
