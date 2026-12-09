@@ -2030,18 +2030,20 @@ window.fillProductWithZT = async function () {
     const p = JSON.parse(matchJson ? matchJson[0] : "{}");
 
     if (p.name) n.value = String(p.name).trim();
-    if (p.description) d.value = String(p.description).trim();
+        if (p.name) n.value = String(p.name).trim();
 
     const norm = s => String(s || "").toLocaleLowerCase("tr").trim();
     const target = norm(p.category);
-    const text = `${target} ${norm(p.name || raw)} ${norm(p.description)}`;
+    const title = (p.name || raw || "").trim();
+    const rawDesc = String(p.description || "").trim();
+    const text = `${target} ${norm(title)} ${norm(rawDesc)}`;
     const rules = [
       ["Parfüm & Kozmetik", ["parfüm", "edp", "edt", "deodorant", "krem", "serum", "ruj", "maskara", "kozmetik"]],
       ["Giyim & Ayakkabı", ["tişört", "t-shirt", "gömlek", "pantolon", "mont", "ceket", "sweat", "ayakkabı", "sneaker", "bot", "çorap"]],
-      ["Elektrik & Elektronik", ["kulaklık", "şarj", "kablo", "powerbank", "bluetooth", "hoparlör", "adaptör", "mouse", "klavye", "led", "şerit led"]],
+      ["Elektrik & Elektronik", ["elektrik", "priz", "kulaklık", "şarj", "kablo", "powerbank", "bluetooth", "hoparlör", "adaptör", "mouse", "klavye", "led"]],
       ["Hırdavat & Bahçe", ["matkap", "tornavida", "pense", "anahtar", "silikon", "bant", "bahçe", "hortum", "budama"]],
       ["Kamp & Outdoor", ["çadır", "termos", "matara", "kamp", "fener", "uyku tulumu", "sırt çantası"]],
-      ["Ev & Yaşam", ["kupa", "bardak", "havlu", "yastık", "nevresim", "organizer", "mutfak", "kahve"]],
+      ["Ev & Yaşam", ["kupa", "bardak", "kase", "tabak", "cam", "havlu", "yastık", "nevresim", "organizer", "mutfak", "kahve"]],
       ["Oyuncak & Hediyelik", ["oyuncak", "lego", "peluş", "figür", "hediye", "kutu", "tesbih"]],
       ["Oto & Aksesuar", ["araç", "oto", "torpido", "silecek", "paspas", "telefon tutucu"]],
       ["Sağlık & Kişisel Bakım", ["tıraş", "diş", "epilasyon", "masaj", "tansiyon", "vitamin", "bakım"]],
@@ -2049,9 +2051,8 @@ window.fillProductWithZT = async function () {
     ];
 
     let chosen = (target && target !== "diğer")
-  ? categories.find(c => norm(c) === target)
-  : null;
-
+      ? categories.find(c => norm(c) === target)
+      : null;
     if (!chosen && target && target !== "diğer") {
       chosen = categories.find(c => norm(c).includes(target) || target.includes(norm(c)));
     }
@@ -2061,7 +2062,48 @@ window.fillProductWithZT = async function () {
     }
     if (chosen) cat.value = chosen;
 
+    const isGeneric = !rawDesc || /özenle seçilmiş kaliteli yapısıyla|kataloğumuzda yerini aldı/i.test(rawDesc);
+    if (!isGeneric) {
+      d.value = rawDesc;
+    } else {
+      const t = norm(title);
+      const len = title.match(/\b\d+(?:[.,]\d+)?\s*(?:m|metre|cm|mm)\b/i)?.[0];
+      const pack = title.match(/\b\d+\s*(?:'?l[ıiuü]|adet|parça)\b/i)?.[0];
+      const vol = title.match(/\b\d+(?:[.,]\d+)?\s*(?:ml|lt|l)\b/i)?.[0];
+      const details = [len && `${len} uzunluk`, pack && `${pack} set`, vol && `${vol} hacim`].filter(Boolean);
+
+      let body = "";
+      if (t.includes("led")) {
+        body = "Tezgah altı, raf, TV arkası ve dolap içi dekoratif aydınlatma için uygundur. Kurulum öncesi yüzeyin temiz ve kuru olması tutuşu artırır.";
+      } else if (t.includes("kase") || t.includes("bardak") || t.includes("kupa") || t.includes("tabak")) {
+        body = `${t.includes("cam") ? "Cam gövdesi koku ve leke tutmaz; " : ""}çerez, tatlı, sos ve günlük sunumlar için pratiktir. Bulaşık makinesinde yıkanabilir.`;
+      } else if (t.includes("kablo") || t.includes("şarj") || t.includes("adaptör") || t.includes("priz")) {
+        body = "Ev, ofis ve araç içi günlük kullanıma uygundur. Sipariş öncesi uç/soket tipini cihazınızla karşılaştırın.";
+      } else if (t.includes("termos") || t.includes("matara")) {
+        body = "Vardiya, yol ve outdoor kullanımda içeceği yanında taşımak için uygundur. Çantada taşımadan önce kapağın tam oturduğunu kontrol edin.";
+      } else if (t.includes("parfüm") || t.includes("deodorant")) {
+        body = "Günlük kullanıma uygundur; temiz tene veya kıyafete mesafeli sıkıldığında daha dengeli yayılır.";
+      } else {
+        const byCat = {
+          "Elektrik & Elektronik": "Günlük kullanım ve pratik kurulum için uygundur. Güç ve bağlantı uyumluluğunu kontrol ederek sipariş verebilirsiniz.",
+          "Ev & Yaşam": "Mutfak ve ev içi düzen/sunum ihtiyaçları için pratik bir parçadır. Günlük kullanıma uygundur.",
+          "Hırdavat & Bahçe": "Evde tadilat, montaj ve bakım işlerinde el altında bulundurmaya uygundur.",
+          "Kamp & Outdoor": "Doğa yürüyüşü, piknik ve kamp çantasında yer kaplamadan taşımaya uygundur.",
+          "Oto & Aksesuar": "Araç içi düzen ve günlük sürüş konforu için uygundur. Araç içi ölçü/uyumu kontrol edin.",
+          "Giyim & Ayakkabı": "Günlük kombinlerde rahat kullanım sunar. Beden veya numara bilgisini sipariş notunda belirtebilirsiniz.",
+          "Parfüm & Kozmetik": "Günlük bakım rutinine uygundur. İçerik hassasiyetiniz varsa kullanmadan önce küçük bölgede deneyin.",
+          "Sağlık & Kişisel Bakım": "Kişisel bakım rutini için pratik kullanım sunar. Hijyen açısından kişisel kullanıma uygundur.",
+          "Saat, Takı & Gözlük": "Günlük kullanıma uygun tamamlayıcı aksesuardır. Su ve parfüm temasını azaltmak ömrünü uzatır.",
+          "Oyuncak & Hediyelik": "Hediye etmeye ve günlük kullanıma uygundur. Küçük parça içeriyorsa yaş grubuna dikkat edin."
+        };
+        body = byCat[chosen] || "Günlük kullanım için pratik bir üründür. Ölçü veya model sorunuz varsa WhatsApp'tan yazabilirsiniz.";
+      }
+
+      d.value = `${title}${details.length ? ` (${details.join(", ")})` : ""}. ${body}`;
+    }
+
     showToast("✨ Dolduruldu!");
+
   } catch (err) {
     console.error("ZT Asistan hatası:", err);
     showToast("Hata: " + (err.message || "Oluşturulamadı"));
