@@ -2016,26 +2016,26 @@ window.fillProductWithZT = async function () {
       body: {
         type: "product_gen",
         message: raw,
-        imageBase64: b64,
-        categories
+        imageBase64: b64
       }
     });
     if (error) throw error;
 
-    const clean = String(data?.reply || "{}")
-      .replace(/```(?:json)?/gi, "")
-      .replace(/```/g, "")
-      .trim();
-    const p = JSON.parse(clean);
+    const rawReply = typeof data?.reply === "string"
+      ? data.reply
+      : JSON.stringify(data?.reply || data || {});
+    const matchJson = rawReply.match(/\{[\s\S]*\}/);
+    const p = JSON.parse(matchJson ? matchJson[0] : "{}");
 
-    if (p.name) n.value = p.name.trim();
-    if (p.description) d.value = p.description.trim();
+    if (p.name) n.value = String(p.name).trim();
+    if (p.description) d.value = String(p.description).trim();
 
     const matched = matchCategory(p.category, `${p.name || raw} ${p.description || ""}`, categories);
     if (matched) cat.value = matched;
 
     showToast("✨ Dolduruldu!");
   } catch (err) {
+    console.error("ZT Asistan hatası:", err);
     showToast("Hata: " + (err.message || "Oluşturulamadı"));
   } finally {
     btn.innerHTML = old;
@@ -2064,7 +2064,7 @@ function matchCategory(aiCat, fallbackText, categories) {
     ["Kamp & Outdoor", ["çadır", "termos", "matara", "kamp", "fener", "uyku tulumu", "sırt çantası"]],
     ["Ev & Yaşam", ["kupa", "bardak", "havlu", "yastık", "nevresim", "organizer", "mutfak", "kahve"]],
     ["Oyuncak & Hediyelik", ["oyuncak", "lego", "peluş", "figür", "hediye", "kutu", "tesbih"]],
-    ["Oto & Aksesuar", ["araç", "oto", "torpido", "silecek", "pasPas", "telefon tutucu"]],
+    ["Oto & Aksesuar", ["araç", "oto", "torpido", "silecek", "paspas", "telefon tutucu"]],
     ["Sağlık & Kişisel Bakım", ["tıraş", "diş", "epilasyon", "masaj", "tansiyon", "vitamin", "bakım"]],
     ["Saat, Takı & Gözlük", ["saat", "gözlük", "kolye", "bileklik", "yüzük", "küpe"]]
   ];
@@ -2077,6 +2077,4 @@ function matchCategory(aiCat, fallbackText, categories) {
   return categories.includes("Diğer") ? "Diğer" : categories[0];
 }
 </script>
-
-
-
+</html>
