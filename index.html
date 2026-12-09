@@ -1967,10 +1967,12 @@ function handleZTSubmit(e){e.preventDefault();const i=document.getElementById("z
       }).join("\n");
       payload = { ...payload, catalogContext: catSummary, message: `${payload.message}\n\n[Güncel Katalog ve Fiyatlar]:\n${catSummary}` };
     }
-    return origZtCall.call(this, payload);
+   return origZtCall.call(this, payload);
   };
 })();
+</script>
 <script>
+
 window.fillProductWithZT = async function () {
   const btn = document.getElementById("ztAdminGenBtn");
   const n = document.getElementById("pName");
