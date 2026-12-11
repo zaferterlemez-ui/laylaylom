@@ -1762,7 +1762,7 @@ function showToast(msg){
     <div style="background:#FFFFFF;border:1px solid #EAD4C5;border-radius:14px;padding:12px;">
       <div style="font-family:'Fraunces',serif;font-weight:600;font-size:14px;color:#2B241D;margin-bottom:8px;">🗳️ Hangi Ürünü Görmek İstersin?</div>
       <div style="display:flex;align-items:center;gap:10px;background:#FCD5B8;padding:8px;border-radius:10px;margin-bottom:8px;">
-        <img id="ztReqImg" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://w3.org' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23FFFDF8'/%3E%3Ctext x='50' y='58' font-size='42' text-anchor='middle'%3E🛍️%3C/text%3E%3C/svg%3E" style="width:54px;height:54px;object-fit:cover;border-radius:8px;background:#fff;border:1px solid #EAD4C5;flex-shrink:0;">
+        <img id="ztReqImg" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23FFFDF8'/%3E%3Ctext x='50' y='58' font-size='42' text-anchor='middle'%3E🛍️%3C/text%3E%3C/svg%3E" style="width:54px;height:54px;object-fit:cover;border-radius:8px;background:#fff;border:1px solid #EAD4C5;flex-shrink:0;">
         <div><div id="ztReqTitle" style="font-weight:700;font-size:13px;color:#2B241D;">Örn: Tesbih</div><div id="ztReqStatus" style="font-size:11px;color:#6B6152;">Ürün adını yazın, görseli otomatik gelsin...</div></div>
       </div>
       <input type="text" id="ztReqInput" oninput="searchZTReqImage(this.value)" placeholder="İstediğiniz ürünü yazın (örn: Tesbih, Saat)..." style="width:100%;padding:8px 10px;border:1px solid #EAD4C5;border-radius:8px;font-size:13px;margin-bottom:6px;background:#fff;color:#2B241D;outline:none;">
@@ -1776,7 +1776,7 @@ function showToast(msg){
   </form>
 </div>
 <script>
-const ZT_DEFAULT_ICON="data:image/svg+xml;utf8,%3Csvg xmlns='http://w3.org' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23FFFDF8'/%3E%3Ctext x='50' y='58' font-size='42' text-anchor='middle'%3E🛍️%3C/text%3E%3C/svg%3E";
+const ZT_DEFAULT_ICON="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23FFFDF8'/%3E%3Ctext x='50' y='58' font-size='42' text-anchor='middle'%3E🛍️%3C/text%3E%3C/svg%3E";
 let ztFoundImageUrl="",ztImgSearchTimer=null,ztInitialized=false;
 const ZT_QUICK_REPLIES=[{label:"🤝 Nasıl Teslim Alırım?",msg:"Ürünleri nasıl ve nerede teslim alabilirim?"},{label:"🛡️ Güvenilir mi?",msg:"Sistem nasıl işliyor, güvenilir mi?"},{label:"📲 Nasıl Sipariş Verilir?",msg:"Beğendiğim ürünü nasıl sipariş verebilirim?"},{label:"💳 Ödeme Nasıl Yapılır?",msg:"Ödemeyi ne zaman ve nasıl yapıyoruz?"},{label:"📦 Stoktaki Ürünler",msg:"Şu an katalogda hangi ürünler ve fiyatlar var?"}];
 (function(){const b=document.getElementById("ztChatBox"),h=document.getElementById("ztChatHeader");if(!b||!h)return;let sx=0,sy=0,il=0,it=0;const down=e=>{if(e.target.tagName==="BUTTON")return;const p=e.touches?e.touches[0]:e,r=b.getBoundingClientRect();b.style.bottom="auto";b.style.right="auto";b.style.left=r.left+"px";b.style.top=r.top+"px";sx=p.clientX;sy=p.clientY;il=r.left;it=r.top;document.addEventListener("mousemove",move);document.addEventListener("mouseup",up);document.addEventListener("touchmove",move,{passive:false});document.addEventListener("touchend",up)};const move=e=>{if(e.cancelable)e.preventDefault();const p=e.touches?e.touches[0]:e;b.style.left=Math.max(0,Math.min(il+(p.clientX-sx),window.innerWidth-b.offsetWidth))+"px";b.style.top=Math.max(0,Math.min(it+(p.clientY-sy),window.innerHeight-b.offsetHeight))+"px"};const up=()=>{document.removeEventListener("mousemove",move);document.removeEventListener("mouseup",up);document.removeEventListener("touchmove",move);document.removeEventListener("touchend",up)};h.addEventListener("mousedown",down);h.addEventListener("touchstart",down,{passive:true})})();
@@ -1886,7 +1886,7 @@ function handleZTSubmit(e){e.preventDefault();const i=document.getElementById("z
   };
 
   let ztReqTimer = null, ztReqImgUrl = "";
-  const ZT_ICON = "data:image/svg+xml;utf8,%3Csvg xmlns='http://w3.org' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23FFFDF8'/%3E%3Ctext x='50' y='58' font-size='42' text-anchor='middle'%3E🛍️%3C/text%3E%3C/svg%3E";
+  const ZT_ICON = "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23FFFDF8'/%3E%3Ctext x='50' y='58' font-size='42' text-anchor='middle'%3E🛍️%3C/text%3E%3C/svg%3E";
 
   window.openZTVisualRequestForm = function(){
     const list = document.getElementById("ztChatMessages");
@@ -1960,7 +1960,7 @@ function handleZTSubmit(e){e.preventDefault();const i=document.getElementById("z
 
   // ZT Asistan mesaj gonderirken guncel katalog fiyatlarini ve stoklarini da gonder
   const origZtCall = window.ztCall;
-  window.ztCall = async function(payload){
+  if (typeof origZtCall === "function") window.ztCall = async function(payload){
     if (!payload.type && Array.isArray(products) && products.length){
       const catSummary = products.map(p => {
         const st = (p.stock !== null && p.stock <= 0) ? "Tükendi" : (p.stock ? `Stok: ${p.stock}` : "Mevcut");
@@ -1998,6 +1998,7 @@ window.fillProductWithZT = async function () {
     if (hasF) {
       b64 = await new Promise(res => {
         const r = new FileReader();
+        r.onerror = () => res(null);
         r.onload = e => {
           const img = new Image();
           img.onerror = () => res(null);
@@ -2015,36 +2016,29 @@ window.fillProductWithZT = async function () {
       });
     }
 
-    const { data, error } = await sb.functions.invoke("zt-asistan", {
-      body: {
-        type: "product_gen",
-        message: raw,
-        imageBase64: b64
-      }
-    });
-        const { data, error } = await sb.functions.invoke("zt-asistan", {
-      body: {
-        type: "product_gen",
-        message: raw,
-        imageBase64: b64
-      }
-    });
-    if (error) throw error;
-    if (data?.debugError) console.warn("zt-asistan debug:", data.debugError);
+    let data = null, error = null;
+    try {
+      const r = await sb.functions.invoke("zt-asistan", {
+        body: { type: "product_gen", message: raw, imageBase64: b64 }
+      });
+      data = r.data; error = r.error;
+    } catch (e) { error = e; }
 
-    const rawReply = typeof data?.reply === "string"
-      ? data.reply
-      : JSON.stringify(data?.reply || data || {});
-    const matchJson = rawReply.match(/\{[\s\S]*\}/);
+    let aiOk = false, p = {};
+    if (error) {
+      let detail = error.message || "";
+      try { if (error.context && error.context.text) detail += " | " + await error.context.text(); } catch (_) {}
+      console.warn("zt-asistan hata:", detail);
+    } else {
+      if (data && data.debugError) console.warn("zt-asistan debug:", data.debugError);
+      const rawReply = typeof data?.reply === "string" ? data.reply : JSON.stringify(data?.reply || data || {});
+      const matchJson = rawReply.replace(/```json|```/gi, "").match(/\{[\s\S]*\}/);
+      try { p = JSON.parse(matchJson ? matchJson[0] : "{}"); } catch (_) { p = {}; }
+      aiOk = !!(p.description && String(p.description).trim()) && !data?.debugError;
+    }
+    if (!p || typeof p !== "object") p = {};
 
-
-    const rawReply = typeof data?.reply === "string"
-      ? data.reply
-      : JSON.stringify(data?.reply || data || {});
-    const matchJson = rawReply.match(/\{[\s\S]*\}/);
-    const p = JSON.parse(matchJson ? matchJson[0] : "{}");
-
-        if (p.name) n.value = String(p.name).trim();
+    if (p.name && (!raw || aiOk)) n.value = String(p.name).trim();
 
     const norm = s => String(s || "").toLocaleLowerCase("tr").trim();
     const target = norm(p.category);
@@ -2116,7 +2110,7 @@ window.fillProductWithZT = async function () {
       d.value = `${title}${details.length ? ` (${details.join(", ")})` : ""}. ${body}`;
     }
 
-    showToast("✨ Dolduruldu!");
+    showToast(aiOk ? "✨ Dolduruldu!" : "⚠️ AI yanıt vermedi, otomatik şablonla dolduruldu");
 
   } catch (err) {
     console.error("ZT Asistan hatası:", err);
