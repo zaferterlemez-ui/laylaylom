@@ -2083,21 +2083,24 @@ window.fillProductWithZT = async function () {
       data = r.data; error = r.error;
     } catch (e) { error = e; }
 
-    let aiOk = false, p = {};
+    let aiOk = false, failReason = "", p = {};
     if (error) {
       let detail = error.message || "";
       try { if (error.context && error.context.text) detail += " | " + await error.context.text(); } catch (_) {}
       console.warn("zt-asistan hata:", detail);
+      failReason = detail.slice(0, 140);
     } else {
       if (data && data.debugError) console.warn("zt-asistan debug:", data.debugError);
       const rawReply = typeof data?.reply === "string" ? data.reply : JSON.stringify(data?.reply || data || {});
       const matchJson = rawReply.replace(/```json|```/gi, "").match(/\{[\s\S]*\}/);
       try { p = JSON.parse(matchJson ? matchJson[0] : "{}"); } catch (_) { p = {}; }
       aiOk = !!(p.description && String(p.description).trim()) && !data?.debugError;
+      if (!aiOk) failReason = data && data.debugError ? String(data.debugError).slice(0, 140) : "yanıt boş geldi, API anahtarı eksik olabilir";
     }
     if (!p || typeof p !== "object") p = {};
 
-    if (p.name && (!raw || aiOk)) n.value = String(p.name).trim();
+    if (!aiOk && !raw) { showToast("⚠️ AI yanıt vermedi: " + (failReason || "bilinmeyen hata")); return; }
+    if (p.name && aiOk) n.value = String(p.name).trim();
 
     const norm = s => String(s || "").toLocaleLowerCase("tr").trim();
     const target = norm(p.category);
@@ -2169,7 +2172,7 @@ window.fillProductWithZT = async function () {
       d.value = `${title}${details.length ? ` (${details.join(", ")})` : ""}. ${body}`;
     }
 
-    showToast(aiOk ? "✨ Dolduruldu!" : "⚠️ AI yanıt vermedi, otomatik şablonla dolduruldu");
+    showToast(aiOk ? "✨ Dolduruldu!" : "⚠️ AI yanıt vermedi (" + (failReason || "?") + "), şablonla dolduruldu");
 
   } catch (err) {
     console.error("ZT Asistan hatası:", err);
