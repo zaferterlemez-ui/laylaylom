@@ -1941,7 +1941,7 @@ function handleZTSubmit(e){e.preventDefault();const i=document.getElementById("z
   // 3. ZT Asistan: Katalog Fiyatlarini Tanit + Gorselli Urun Istegi Mini Formu
   const origRenderQuick = window.renderZTQuickReplies;
   window.renderZTQuickReplies = function(){
-    origRenderQuick.apply(this, arguments);
+   if (typeof origRenderQuick === "function") { origRenderQuick.apply(this, arguments); }
     const wrap = document.getElementById("ztQuickReplies");
     if (!wrap) return;
     Array.from(wrap.querySelectorAll("button")).forEach(b => {
