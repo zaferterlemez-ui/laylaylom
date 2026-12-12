@@ -9,6 +9,18 @@
 <meta property="og:title" content="ztconsept — Katalog">
 <meta property="og:description" content="Beğendiğini seç, WhatsApp'tan sipariş ver.">
 <meta property="og:type" content="website">
+<meta property="og:image" content="https://ztconsept.wwwzaferterlemez.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://ztconsept.wwwzaferterlemez.com/">
+<meta property="og:locale" content="tr_TR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#C1443C">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ztconsept">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -420,6 +432,7 @@
       <button class="admin-tab" data-tab="discounts" onclick="switchTab('discounts')">İndirim Kodları</button>
       <button class="admin-tab" data-tab="requests" onclick="switchTab('requests')">Ürün İstekleri</button>
       <button class="admin-tab" data-tab="qr" onclick="switchTab('qr')">QR Kod</button>
+      <button class="admin-tab" data-tab="reports" onclick="switchTab('reports')">📊 Raporlar</button>
     </div>
 
     <div id="tab-products">
@@ -525,6 +538,10 @@
         <p class="sub" style="margin-bottom:14px;">Bu kodu yazdırıp fiziksel ürünlerinizin yanına koyabilirsiniz — okutan kişi direkt mağazaya ulaşır.</p>
         <a id="qrDownloadLink" class="btn-primary" style="display:block;text-decoration:none;" download="ztconsept-qr.png">İndir</a>
       </div>
+    </div>
+
+    <div id="tab-reports" style="display:none;">
+      <div id="reportsBody" style="color:var(--ink-soft);">Yükleniyor…</div>
     </div>
   </main>
 </div>
@@ -660,7 +677,12 @@ async function voteForRequest(id){
 
 // ===== PRODUCTS (PUBLIC) =====
 async function loadProducts(){
-  const { data, error } = await sb.from("products").select("*").order("created_at", { ascending:false });
+  // Ziyaretçi: maliyet sütunu olmayan "products_public" görünümü. Admin (oturum açık): tam tablo.
+  const { data: { session: _sess } } = await sb.auth.getSession();
+  let { data, error } = await sb.from(_sess ? "products" : "products_public").select("*").order("created_at", { ascending:false });
+  if (error && !_sess){ // güvenlik SQL'i henüz çalıştırılmadıysa eski yola dön
+    ({ data, error } = await sb.from("products").select("*").order("created_at", { ascending:false }));
+  }
   if (error){
     console.error(error);
     document.getElementById("categoryBar").innerHTML = "";
@@ -740,7 +762,7 @@ function selectCategoryAndScroll(cat) {
 function renderProductCard(p) {
   const gallery = (Array.isArray(p.images) && p.images.length) ? p.images : (p.image_url ? [p.image_url] : []);
   const idx = cardImageIndex[p.id] || 0;
-  const shown = gallery[idx] || gallery[0] || 'https://picsum.photos';
+  const shown = gallery[idx] || gallery[0] || 'https://picsum.photos/seed/'+p.id+'/600/600';
   return `
     <div class="card">
       <div class="card-img" onclick="openProductDetail('${p.id}')" style="position:relative;">
@@ -897,7 +919,7 @@ function addToCart(id){
   const currentQty = existing ? existing.qty : 0;
   if (p.stock !== null && currentQty + 1 > p.stock){ showToast(`Stokta sadece ${p.stock} adet var`); return; }
   if (existing) existing.qty += 1;
-  else cart.push({ id:p.id, name:p.name, price:p.price, cost:p.cost||0, qty:1, image_url:p.image_url, stock:p.stock });
+  else cart.push({ id:p.id, name:p.name, price:p.price, qty:1, image_url:p.image_url, stock:p.stock });
   updateCartUI();
   showToast(`${p.name} sepete eklendi`);
 }
@@ -964,27 +986,29 @@ async function applyDiscountCode(){
   const code = document.getElementById("discountCodeInput").value.trim().toUpperCase();
   const msgEl = document.getElementById("discountMsg");
   if (!code){ msgEl.textContent = ""; appliedDiscount = null; updateCartUI(); return; }
+  const fail = (t) => { msgEl.textContent = t; msgEl.style.color = "var(--accent-dark)"; appliedDiscount = null; updateCartUI(); };
 
-  const { data, error } = await sb.from("discount_codes").select("*").eq("code", code).eq("active", true).maybeSingle();
-  if (error || !data){
-    msgEl.textContent = "Geçersiz indirim kodu";
-    msgEl.style.color = "var(--accent-dark)";
-    appliedDiscount = null;
-    updateCartUI();
-    return;
+  let res = null;
+  const { data, error } = await sb.rpc("check_discount", { p_code: code });
+  if (error){
+    if (error.code === "PGRST202"){ // sunucu fonksiyonu henüz kurulmamış: eski yöntem
+      const r = await sb.from("discount_codes").select("*").eq("code", code).eq("active", true).maybeSingle();
+      if (r.error || !r.data) return fail("Geçersiz indirim kodu");
+      if (r.data.max_uses !== null && r.data.used_count >= r.data.max_uses) return fail("Bu kodun kullanım limiti dolmuş");
+      res = { valid: true, percent: r.data.discount_percent };
+    } else {
+      return fail("İndirim kodu şu an kontrol edilemedi");
+    }
+  } else {
+    res = data;
   }
-  if (data.max_uses !== null && data.used_count >= data.max_uses){
-    msgEl.textContent = "Bu kodun kullanım limiti dolmuş";
-    msgEl.style.color = "var(--accent-dark)";
-    appliedDiscount = null;
-    updateCartUI();
-    return;
-  }
-  appliedDiscount = data;
-  msgEl.textContent = `✓ %${data.discount_percent} indirim uygulandı`;
+  if (!res || !res.valid) return fail(res && res.reason === "limit" ? "Bu kodun kullanım limiti dolmuş" : "Geçersiz indirim kodu");
+  appliedDiscount = { code, discount_percent: Number(res.percent) };
+  msgEl.textContent = `✓ %${appliedDiscount.discount_percent} indirim uygulandı`;
   msgEl.style.color = "#2a8a4a";
   updateCartUI();
 }
+
 function openCart(){
   document.getElementById("overlay").classList.add("open");
   document.getElementById("cartDrawer").classList.add("open");
@@ -995,40 +1019,73 @@ function closeCart(){
 }
 
 // ===== ORDER -> SUPABASE + WHATSAPP =====
+// Sunucu fonksiyonu kurulmamışsa kullanılan eski yol (SQL çalıştırılınca devre dışı kalır)
+async function legacyCreateOrder(name){
+  const subtotal = cart.reduce((s,c)=>s+c.price*c.qty,0);
+  const pct = appliedDiscount ? appliedDiscount.discount_percent : 0;
+  const total = subtotal * (1 - pct/100);
+  const { error } = await sb.from("orders").insert({
+    items: cart.map(c => ({ id:c.id, name:c.name, price:c.price, cost:0, qty:c.qty })),
+    total, customer_name: name, status: "yeni"
+  });
+  if (error){ console.error(error); showToast("Sipariş kaydedilemedi, tekrar deneyin"); return null; }
+  return { subtotal, discount_percent: pct, total, items: cart.map(c => ({ name:c.name, price:c.price, qty:c.qty })) };
+}
+
 async function sendOrder(){
   if (!cart.length) return;
   const name = document.getElementById("custName").value.trim();
   if (!name){ showToast("Lütfen adınızı girin"); return; }
+  if (window._ztSending) return;
+  window._ztSending = true;
+  try {
+    // Fiyat, indirim ve maliyet sunucuda hesaplanır; tarayıcıdan sadece ürün ve adet gider.
+    let order = null;
+    const { data, error } = await sb.rpc("create_order", {
+      p_customer_name: name,
+      p_items: cart.map(c => ({ id: c.id, qty: c.qty })),
+      p_code: appliedDiscount ? appliedDiscount.code : null
+    });
+    if (error){
+      const m = String(error.message || "");
+      if (error.code === "PGRST202"){
+        order = await legacyCreateOrder(name);
+        if (!order) return;
+      } else if (m.includes("stok_yetersiz")){
+        showToast(`"${error.details || "Bir ürün"}" için yeterli stok yok, sepetiniz güncelleniyor`);
+        await loadProducts(); return;
+      } else if (m.includes("urun_yok")){
+        showToast("Sepetinizdeki bir ürün artık satışta değil, sepetiniz güncelleniyor");
+        await loadProducts(); return;
+      } else if (m.includes("gecersiz_kod") || m.includes("kod_limit")){
+        showToast(m.includes("kod_limit") ? "İndirim kodunun kullanım limiti dolmuş" : "İndirim kodu geçersiz");
+        appliedDiscount = null; updateCartUI(); return;
+      } else if (m.includes("gecersiz_ad")){
+        showToast("Lütfen adınızı girin"); return;
+      } else {
+        console.error(error); showToast("Sipariş kaydedilemedi, tekrar deneyin"); return;
+      }
+    } else {
+      order = data;
+    }
 
-  const subtotal = cart.reduce((s,c)=>s+c.price*c.qty,0);
-  const total = appliedDiscount ? subtotal * (1 - appliedDiscount.discount_percent/100) : subtotal;
+    let msg = `Merhaba, ztconsept üzerinden sipariş vermek istiyorum:\n\n`;
+    (order.items || []).forEach((c,i) => { msg += `${i+1}) ${c.name} — ${c.qty} adet x ${formatPrice(c.price)} = ${formatPrice(c.price*c.qty)}\n`; });
+    if (Number(order.discount_percent) > 0) msg += `\nAra Toplam: ${formatPrice(order.subtotal)}\nİndirim (%${order.discount_percent}): -${formatPrice(order.subtotal-order.total)}`;
+    msg += `\n*Toplam: ${formatPrice(order.total)}*\n\nAd Soyad: ${name}`;
 
-  const { error } = await sb.from("orders").insert({
-    items: cart.map(c => ({ id:c.id, name:c.name, price:c.price, cost:c.cost||0, qty:c.qty })),
-    total,
-    customer_name: name,
-    status: "yeni"
-  });
-  if (error){ console.error(error); showToast("Sipariş kaydedilemedi, tekrar deneyin"); return; }
+    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
 
-  if (appliedDiscount){
-    await sb.from("discount_codes").update({ used_count: (appliedDiscount.used_count||0) + 1 }).eq("id", appliedDiscount.id);
+    cart = [];
+    appliedDiscount = null;
+    if(document.getElementById("discountCodeInput")) document.getElementById("discountCodeInput").value = "";
+    if(document.getElementById("discountMsg")) document.getElementById("discountMsg").textContent = "";
+    updateCartUI();
+    closeCart();
+    showThankYou(name);
+  } finally {
+    window._ztSending = false;
   }
-
-  let msg = `Merhaba, ztconsept üzerinden sipariş vermek istiyorum:\n\n`;
-  cart.forEach((c,i) => { msg += `${i+1}) ${c.name} — ${c.qty} adet x ${formatPrice(c.price)} = ${formatPrice(c.price*c.qty)}\n`; });
-  if (appliedDiscount) msg += `\nAra Toplam: ${formatPrice(subtotal)}\nİndirim (%${appliedDiscount.discount_percent}): -${formatPrice(subtotal-total)}`;
-  msg += `\n*Toplam: ${formatPrice(total)}*\n\nAd Soyad: ${name}`;
-
-  window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
-
-  cart = [];
-  appliedDiscount = null;
-  if(document.getElementById("discountCodeInput")) document.getElementById("discountCodeInput").value = "";
-  if(document.getElementById("discountMsg")) document.getElementById("discountMsg").textContent = "";
-  updateCartUI();
-  closeCart();
-  showThankYou(name);
 }
 
 function showThankYou(name){
@@ -1066,6 +1123,7 @@ async function showAdmin(){
   document.getElementById("adminPanel").classList.add("open");
   await loadAdminData();
   subscribeToNewOrders();
+  if (window.ztAdminExtraInit) window.ztAdminExtraInit();
   if (window.Notification && Notification.permission === "default"){
     Notification.requestPermission().catch(()=>{});
   }
@@ -1106,6 +1164,7 @@ async function loadAdminData(){
   const { data: prods } = await sb.from("products").select("*").order("created_at",{ascending:false});
   const { data: orders } = await sb.from("orders").select("*").order("created_at",{ascending:false});
   products = prods || [];
+  window.__ztOrders = orders || [];
   renderAdminProducts();
   renderAdminOrders(orders || []);
 
@@ -1785,7 +1844,7 @@ async function submitZTProductRequest(){const inp=document.getElementById("ztReq
 function toggleZTChat(force){const b=document.getElementById("ztChatBox");if(!b)return;const open=typeof force==="boolean"?force:(b.style.display==="none"||b.style.display==="");b.style.display=open?"flex":"none";if(open&&!ztInitialized){ztInitialized=true;const w=document.getElementById("ztQuickReplies");w.innerHTML=ZT_QUICK_REPLIES.map((it,idx)=>`<button type="button" onclick="sendZTMessage(ZT_QUICK_REPLIES[${idx}].msg)" style="background:#FFFFFF;border:1px solid #EAD4C5;color:#2B241D;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:600;cursor:pointer;">${it.label}</button>`).join("");appendZTMessage("bot","Merhaba! Ben **ZT Asistan**. Teslimat, ödeme, stoktaki ürünler veya ürün taleplerin hakkında yardımcı olabilirim.")}}
 function appendZTMessage(sender,text,typing=false){const l=document.getElementById("ztChatMessages"),r=document.createElement("div"),u=sender==="user";r.style.cssText=`align-self:${u?"flex-end":"flex-start"};max-width:86%;background:${u?"#2B241D":"#FFFFFF"};color:${u?"#FFFFFF":"#2B241D"};border:${u?"none":"1px solid #EAD4C5"};padding:10px 13px;border-radius:14px;`;r.innerHTML=typing?"<em>Yanıt hazırlanıyor…</em>":escapeHtml(text).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\n/g,"<br>");l.appendChild(r);l.scrollTop=l.scrollHeight;return r}
 function getZTFallbackReply(t){const q=t.toLowerCase();if(q.includes("teslim")||q.includes("kargo"))return"Kargo yok; ürünleri **elden** teslim ediyoruz.";if(q.includes("güven"))return"Bu vitrin kendi **çalışma arkadaşlarımıza** özel hazırlandı. Ürünleri görerek elden teslim alabilirsin.";if(q.includes("ödeme"))return"Ödeme detayları maaşta ödeme, ikramiyeli ayda ödeme veya taksitle ödeme seçeneklerinden istediğinizi seçebilirsiniz.";if(q.includes("stok")||q.includes("ürün")||q.includes("fiyat")){const list=products.slice(0,5).map(p=>`• **${p.name}**: ${formatPrice(p.price)}`).join("\n");return list?`Katalogdaki bazı ürünler:\n${list}`:"Yukarıdaki listeden ürünleri inceleyebilirsin."}return"Bu konuda en net bilgiyi WhatsApp üzerinden hemen verebilirim."}
-async function sendZTMessage(text){const clean=(text||"").trim();if(!clean)return;appendZTMessage("user",clean);const typ=appendZTMessage("bot","",true);let reply=null;const cat=Array.isArray(products)?products.map(p=>`- ${p.name} (${p.category||"Genel"}): ${p.price} TL [${p.stock!==null&&p.stock<=0?"Tükendi":"Stokta"}]`).join("\n"):"";try{const{data,error}=await sb.functions.invoke("zt-asistan",{body:{message:clean,catalogContext:cat}});if(!error&&data&&data.reply)reply=data.reply}catch(e){}if(!reply)reply=getZTFallbackReply(clean);if(typ)typ.remove();appendZTMessage("bot",reply)}
+async function sendZTMessage(text){const clean=(text||"").trim();if(!clean)return;appendZTMessage("user",clean);const typ=appendZTMessage("bot","",true);let reply=null;const cat=(typeof buildZTCatalogContext==="function")?buildZTCatalogContext(clean):"";try{const{data,error}=await sb.functions.invoke("zt-asistan",{body:{message:clean,catalogContext:cat}});if(!error&&data&&data.reply)reply=data.reply}catch(e){}if(!reply)reply=getZTFallbackReply(clean);if(typ)typ.remove();appendZTMessage("bot",reply)}
 function handleZTSubmit(e){e.preventDefault();const i=document.getElementById("ztChatInput");if(!i)return;const v=i.value;i.value="";sendZTMessage(v)}
 </script>
 <script>
@@ -2120,5 +2179,438 @@ window.fillProductWithZT = async function () {
     btn.disabled = false;
   }
 };
+</script>
+<script>
+/* ===== ztconsept eklentileri: raporlar, haber ver, paylaşım metni, benzer ürünler, PWA ===== */
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const trLower = s => String(s||"").toLocaleLowerCase("tr");
+  const esc = s => (typeof escapeHtml === "function" ? escapeHtml(s) : String(s||"").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])));
+  const fmt = n => (typeof formatPrice === "function" ? formatPrice(n) : String(n));
+  const toast = m => (typeof showToast === "function" ? showToast(m) : alert(m));
+  const siteLink = id => `${location.origin}${location.pathname}?urun=${encodeURIComponent(id)}`;
+
+  /* ---------- 1) PWA ---------- */
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+  }
+  let deferredInstall = null;
+  const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  function showInstallPill(text, onClick){
+    if (isStandalone() || localStorage.getItem("zt_install_dismissed")) return;
+    if ($("ztInstallPill")) return;
+    const d = document.createElement("div");
+    d.id = "ztInstallPill";
+    d.style.cssText = "position:fixed;left:12px;bottom:12px;z-index:90;background:#2B241D;color:#fff;border-radius:999px;padding:9px 14px;font-size:13px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:calc(100vw - 100px);";
+    d.innerHTML = `<span style="cursor:pointer;">${esc(text)}</span><button type="button" aria-label="Kapat" style="background:none;color:#fff;opacity:.7;font-size:15px;">✕</button>`;
+    d.firstChild.onclick = onClick;
+    d.lastChild.onclick = () => { localStorage.setItem("zt_install_dismissed","1"); d.remove(); };
+    document.body.appendChild(d);
+  }
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault(); deferredInstall = e;
+    showInstallPill("📲 Ana ekrana ekle", async () => {
+      if (!deferredInstall) return;
+      deferredInstall.prompt();
+      await deferredInstall.userChoice.catch(()=>{});
+      deferredInstall = null; $("ztInstallPill")?.remove();
+    });
+  });
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !isStandalone()) {
+    setTimeout(() => showInstallPill("📲 Paylaş ▸ Ana Ekrana Ekle", () => toast("Safari'de alttaki Paylaş simgesine, sonra 'Ana Ekrana Ekle'ye dokunun")), 4000);
+  }
+
+  /* ---------- 2) GELİNCE HABER VER ---------- */
+  const NOTIFY_KEY = "zt_notify_done";
+  const doneSet = () => { try { return JSON.parse(localStorage.getItem(NOTIFY_KEY) || "[]"); } catch(_) { return []; } };
+  let notifyReqs = []; // admin tarafı
+
+  function ensureNotifyModal(){
+    if ($("ztNotifyModal")) return;
+    const m = document.createElement("div");
+    m.className = "modal-bg"; m.id = "ztNotifyModal";
+    m.onclick = e => { if (e.target === m) closeNotify(); };
+    m.innerHTML = `<div class="modal" style="position:relative;">
+      <button type="button" class="detail-close" onclick="ztCloseNotify()">✕</button>
+      <h3 class="display" id="ztNotifyTitle">Gelince haber verelim</h3>
+      <p class="sub" id="ztNotifySub"></p>
+      <input class="field" id="ztNotifyName" maxlength="60" placeholder="Adınız Soyadınız" autocomplete="name">
+      <button type="button" class="btn-primary" id="ztNotifyBtn">🔔 Haber ver</button>
+      <button type="button" id="ztNotifyVoteOnly" style="width:100%;margin-top:10px;background:none;color:var(--ink-soft);font-size:12px;text-decoration:underline;">İsim bırakmadan sadece oy ver</button>
+    </div>`;
+    document.body.appendChild(m);
+  }
+  function closeNotify(){ $("ztNotifyModal")?.classList.remove("open"); }
+  window.ztCloseNotify = closeNotify;
+
+  const origRestock = window.requestRestockProduct;
+  window.requestRestockProduct = function(id){
+    const p = (window.products || products || []).find(x => x.id === id);
+    if (!p) return;
+    ensureNotifyModal();
+    $("ztNotifySub").textContent = `"${p.name}" stoğa girdiğinde adınızı not alıp size haber verelim.`;
+    const nameEl = $("ztNotifyName");
+    nameEl.value = localStorage.getItem("zt_customer_name") || "";
+    $("ztNotifyModal").classList.add("open");
+    $("ztNotifyBtn").onclick = async () => {
+      const name = nameEl.value.trim();
+      if (name.length < 2) { toast("Lütfen adınızı yazın"); nameEl.focus(); return; }
+      const btn = $("ztNotifyBtn"); btn.disabled = true;
+      try {
+        const done = doneSet();
+        if (done.includes(id)) { toast("Bu ürün için zaten kaydınız var 👍"); }
+        else {
+          const { error } = await sb.from("stock_notify").insert({ product_id: String(id), product_name: p.name, customer_name: name });
+          if (error && error.code !== "23505") throw error;
+          localStorage.setItem(NOTIFY_KEY, JSON.stringify(done.concat(id)));
+          localStorage.setItem("zt_customer_name", name);
+          toast("🔔 Tamam, stok gelince size haber vereceğiz!");
+        }
+        closeNotify();
+        if (typeof origRestock === "function") origRestock(id);
+      } catch(e){
+        console.warn("stock_notify:", e);
+        toast("Kaydedilemedi, tekrar deneyin");
+      } finally { btn.disabled = false; }
+    };
+    $("ztNotifyVoteOnly").onclick = () => { closeNotify(); if (typeof origRestock === "function") origRestock(id); };
+  };
+
+  /* ---------- 3) BENZER ÜRÜNLER (müşteri tarafı, AI maliyeti yok) ---------- */
+  const STOP = new Set(["ve","ile","için","adet","li","lı","lu","lü","set","takım"]);
+  const tokens = s => trLower(s).split(/[^a-zçğıöşü0-9]+/).filter(t => t.length >= 3 && !STOP.has(t) && !/^\d+$/.test(t));
+  function similarProducts(p, limit = 4){
+    const list = (window.products || products || []).filter(x => x.id !== p.id && !(x.stock !== null && x.stock <= 0));
+    const pt = new Set(tokens(p.name));
+    return list.map(x => {
+      let score = 0;
+      if (x.category && x.category === p.category) score += 3;
+      tokens(x.name).forEach(t => { if (pt.has(t)) score += 2; else for (const q of pt) if (q.length >= 4 && (t.startsWith(q.slice(0,4)))) { score += 1; break; } });
+      const a = Number(p.price||0), b = Number(x.price||0);
+      if (a > 0 && b > 0 && Math.abs(a-b)/a <= 0.4) score += 1;
+      return { x, score };
+    }).filter(r => r.score >= 3).sort((m,n) => n.score - m.score).slice(0, limit).map(r => r.x);
+  }
+  function renderSimilar(p){
+    const body = document.querySelector("#detailModal .detail-body");
+    if (!body) return;
+    let box = $("ztSimilarBox");
+    if (!box){ box = document.createElement("div"); box.id = "ztSimilarBox"; body.appendChild(box); }
+    const sim = similarProducts(p);
+    if (!sim.length){ box.innerHTML = ""; return; }
+    box.innerHTML = `<div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line);">
+      <div style="font-weight:700;font-size:13px;margin-bottom:10px;">Bunlara da bakın</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;">
+      ${sim.map(x => {
+        const g = (Array.isArray(x.images) && x.images.length) ? x.images[0] : x.image_url;
+        const src = (typeof thumbUrl === "function" && g) ? thumbUrl(g) : (g || "");
+        return `<div onclick="openProductDetail('${x.id}')" style="cursor:pointer;">
+          <img src="${esc(src)}" alt="${esc(x.name)}" loading="lazy" onerror="this.style.visibility='hidden'" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--bg);">
+          <div style="font-size:12px;margin-top:4px;line-height:1.3;max-height:2.6em;overflow:hidden;">${esc(x.name)}</div>
+          <div style="font-size:12px;font-weight:700;color:var(--accent-dark);">${fmt(x.price)}</div></div>`;
+      }).join("")}</div></div>`;
+  }
+  const origOpenDetail2 = window.openProductDetail;
+  window.openProductDetail = function(id){
+    origOpenDetail2.apply(this, arguments);
+    const p = (window.products || products || []).find(x => x.id === id);
+    if (p) { try { renderSimilar(p); } catch(e){ console.warn(e); } $("detailModal")?.querySelector(".modal")?.scrollTo?.(0,0); }
+  };
+
+  /* ---------- 4) SOHBET İÇİN AKILLI KATALOG BAĞLAMI ---------- */
+  window.buildZTCatalogContext = function(question){
+    const list = Array.isArray(window.products || products) ? (window.products || products) : [];
+    if (!list.length) return "";
+    const status = p => (p.stock !== null && p.stock !== undefined && p.stock <= 0) ? "Tükendi" : (p.stock !== null && p.stock !== undefined && p.stock <= 3 ? `Son ${p.stock} adet` : "Stokta");
+    const line = p => `- ${p.name} (${p.category || "Genel"}): ${fmt(p.price)} [${status(p)}]`;
+    const cats = {};
+    list.forEach(p => { const c = p.category || "Genel"; cats[c] = (cats[c]||0) + 1; });
+    const head = `Katalogta toplam ${list.length} ürün var. Kategoriler: ${Object.entries(cats).map(([c,n]) => `${c} (${n})`).join(", ")}.`;
+    const qt = tokens(question);
+    let matched = [];
+    if (qt.length){
+      matched = list.map(p => {
+        const hay = trLower(`${p.name} ${p.category||""} ${p.description||""}`);
+        let s = 0; qt.forEach(t => { if (hay.includes(t)) s += 2; else if (t.length >= 5 && hay.includes(t.slice(0,5))) s += 1; });
+        return { p, s };
+      }).filter(r => r.s > 0).sort((a,b) => b.s - a.s).slice(0, 12).map(r => r.p);
+    }
+    const generic = /ürün(ler)?|katalog|ne var|neler var|öner|tavsiye|ucuz|en çok/.test(trLower(question));
+    if (!matched.length && generic){
+      matched = list.filter(p => !(p.stock !== null && p.stock <= 0)).slice(0, 10);
+    }
+    const body = matched.length
+      ? `Soruyla ilgili ürünler (en fazla 12):\n${matched.map(line).join("\n")}`
+      : "Bu soruyla eşleşen ürün katalogta bulunamadı.";
+    return (head + "\n" + body).slice(0, 3500);
+  };
+
+  /* ---------- 5) ADMIN: PAYLAŞIM METNİ ---------- */
+  function shareTemplate(p){
+    const desc = String(p.description || "").split(/(?<=[.!?])\s+/)[0] || "";
+    const lines = [`🛍️ *${p.name}*`];
+    if (desc) lines.push(desc);
+    lines.push(`💰 ${fmt(p.price)}`);
+    if (p.stock !== null && p.stock !== undefined && p.stock > 0 && p.stock <= 3) lines.push(`⚠️ Son ${p.stock} adet`);
+    lines.push("🤝 Tüpraş'ta elden teslim • Ödeme: peşin / maaşta / ikramiyeli ay");
+    return lines.join("\n");
+  }
+  function ensureShareModal(){
+    if ($("ztShareModal")) return;
+    const m = document.createElement("div");
+    m.className = "modal-bg"; m.id = "ztShareModal";
+    m.onclick = e => { if (e.target === m) m.classList.remove("open"); };
+    m.innerHTML = `<div class="modal" style="position:relative;max-width:480px;">
+      <button type="button" class="detail-close" onclick="document.getElementById('ztShareModal').classList.remove('open')">✕</button>
+      <h3 class="display">📲 Paylaşım metni</h3>
+      <p class="sub" id="ztShareSub"></p>
+      <textarea class="field" id="ztShareText" style="min-height:170px;"></textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="small-btn" id="ztShareAi" style="padding:10px 14px;">✨ ZT Asistan ile yeniden yaz</button>
+        <button type="button" class="small-btn" id="ztShareCopy" style="padding:10px 14px;">Kopyala</button>
+        <button type="button" class="small-btn" id="ztShareWa" style="padding:10px 14px;background:#25D366;color:#fff;border-color:#25D366;">WhatsApp'ta paylaş</button>
+      </div></div>`;
+    document.body.appendChild(m);
+  }
+  window.shareProductText = function(id){
+    const p = products.find(x => x.id === id); if (!p) return;
+    ensureShareModal();
+    const link = siteLink(id);
+    const ta = $("ztShareText");
+    ta.value = shareTemplate(p) + "\n👉 " + link;
+    $("ztShareSub").textContent = p.name;
+    $("ztShareModal").classList.add("open");
+    $("ztShareCopy").onclick = () => navigator.clipboard?.writeText(ta.value).then(() => toast("Kopyalandı ✅")).catch(() => { ta.select(); });
+    $("ztShareWa").onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent(ta.value), "_blank");
+    $("ztShareAi").onclick = async () => {
+      const b = $("ztShareAi"); const old = b.textContent; b.textContent = "⏳ Yazılıyor…"; b.disabled = true;
+      try {
+        const { data, error } = await sb.functions.invoke("zt-asistan", { body: { type: "share_text", message: JSON.stringify({ name: p.name, category: p.category, description: p.description, price: p.price, stock: p.stock }) } });
+        if (error) throw error;
+        const t = String(data?.reply || "").trim();
+        if (!t || data?.debugError) throw new Error(data?.debugError || "boş yanıt");
+        ta.value = t + "\n👉 " + link;
+      } catch(e){ console.warn("share_text:", e); toast("AI yanıt vermedi, hazır şablon duruyor"); }
+      finally { b.textContent = old; b.disabled = false; }
+    };
+  };
+
+  /* ---------- 6) ADMIN: RAPORLAR ---------- */
+  const LOW_KEY = "zt_low_stock_threshold";
+  const lowThreshold = () => Math.max(0, parseInt(localStorage.getItem(LOW_KEY) || "3", 10) || 3);
+  const monthKey = d => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}`; };
+  const monthLabel = k => { const [y,m] = k.split("-"); return ["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"][+m-1] + " " + y.slice(2); };
+  const completed = () => (window.__ztOrders || []).filter(o => o.status === "tamamlandı");
+  const lowStock = () => products.filter(p => p.stock !== null && p.stock !== undefined && p.stock <= lowThreshold()).sort((a,b) => a.stock - b.stock);
+
+  function monthlySeries(){
+    const map = {};
+    const now = new Date();
+    for (let i = 11; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth()-i, 1); map[monthKey(d)] = { rev: 0, profit: 0, n: 0 }; }
+    completed().forEach(o => { const k = monthKey(o.created_at); if (map[k]) { map[k].rev += Number(o.total||0); map[k].profit += orderProfit(o); map[k].n++; } });
+    return Object.entries(map).map(([k,v]) => ({ k, ...v }));
+  }
+  function monthlyChartSvg(series){
+    const W = 640, H = 220, padL = 44, padB = 28, padT = 10, innerW = W - padL - 8, innerH = H - padB - padT;
+    const max = Math.max(1, ...series.map(s => Math.max(s.rev, s.profit, 0)));
+    const min = Math.min(0, ...series.map(s => s.profit));
+    const range = max - min || 1;
+    const y = v => padT + innerH - ((v - min) / range) * innerH;
+    const bw = innerW / series.length;
+    const zeroY = y(0);
+    let bars = "";
+    series.forEach((s,i) => {
+      const x = padL + i*bw + bw*0.12, w = bw*0.76;
+      const hr = Math.abs(y(s.rev) - zeroY), hp = Math.abs(y(s.profit) - zeroY);
+      bars += `<rect x="${x}" y="${Math.min(y(s.rev), zeroY)}" width="${w}" height="${hr}" fill="#E9C9C5"><title>${monthLabel(s.k)} ciro ${fmt(s.rev)}</title></rect>`;
+      bars += `<rect x="${x + w*0.22}" y="${Math.min(y(s.profit), zeroY)}" width="${w*0.56}" height="${hp}" fill="${s.profit >= 0 ? "#C1443C" : "#2B241D"}"><title>${monthLabel(s.k)} kâr ${fmt(s.profit)} (${s.n} sipariş)</title></rect>`;
+      bars += `<text x="${x + w/2}" y="${H - 10}" font-size="10" text-anchor="middle" fill="#6B6152">${monthLabel(s.k).split(" ")[0]}</text>`;
+    });
+    const ticks = [0, 0.5, 1].map(t => min + range*t);
+    const grid = ticks.map(v => `<line x1="${padL}" x2="${W-8}" y1="${y(v)}" y2="${y(v)}" stroke="#EAD4C5"/><text x="${padL-6}" y="${y(v)+3}" font-size="10" text-anchor="end" fill="#6B6152">${Math.round(v).toLocaleString("tr-TR")}</text>`).join("");
+    return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;min-width:480px;" role="img" aria-label="Aylık ciro ve kâr grafiği">${grid}${bars}</svg>`;
+  }
+  function topSellers(){
+    const agg = {};
+    completed().forEach(o => (o.items || []).forEach(i => {
+      const k = i.id || i.name; const a = agg[k] || (agg[k] = { name: i.name, qty: 0, rev: 0, profit: 0 });
+      const q = Number(i.qty||0); a.qty += q; a.rev += Number(i.price||0)*q; a.profit += (Number(i.price||0) - Number(i.cost||0))*q;
+    }));
+    let rows = Object.values(agg).sort((a,b) => b.qty - a.qty).slice(0, 10);
+    if (!rows.length) rows = products.filter(p => (p.sold_count||0) > 0).sort((a,b) => b.sold_count - a.sold_count).slice(0,10).map(p => ({ name: p.name, qty: p.sold_count, rev: null, profit: null }));
+    return rows;
+  }
+
+  function reportsHtml(){
+    const th = lowThreshold(), low = lowStock(), series = monthlySeries(), top = topSellers();
+    const maxQty = Math.max(1, ...top.map(t => t.qty));
+    const waiting = {};
+    notifyReqs.forEach(r => (waiting[r.product_id] = waiting[r.product_id] || { name: r.product_name, names: [] }).names.push(r.customer_name));
+    const waitRows = Object.entries(waiting).map(([pid, w]) => {
+      const p = products.find(x => String(x.id) === String(pid));
+      const inStock = p && (p.stock === null || p.stock > 0);
+      return `<tr><td>${esc(w.name || p?.name || pid)}</td><td>${w.names.map(esc).join(", ")}</td><td>${inStock ? "✅ Stokta — haber verin" : "⏳ Bekliyor"}</td><td><button class="small-btn" onclick="ztNotifyDone('${esc(pid)}')">Haber verildi</button></td></tr>`;
+    }).join("");
+    const totRev = series.reduce((s,m) => s + m.rev, 0), totProfit = series.reduce((s,m) => s + m.profit, 0);
+    return `
+    <div class="stat-card" style="margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <div class="label" style="margin:0;">⚠️ Azalan stok</div>
+        <label style="font-size:12px;color:var(--ink-soft);">Eşik: <input type="number" min="0" value="${th}" style="width:60px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;" onchange="ztSetLowThreshold(this.value)"> ve altı</label>
+      </div>
+      ${low.length ? `<div style="overflow-x:auto;"><table><thead><tr><th>Ürün</th><th>Stok</th><th></th></tr></thead><tbody>${low.map(p => `<tr><td>${esc(p.name)}</td><td style="font-weight:700;color:${p.stock<=0?"var(--accent-dark)":"inherit"};">${p.stock<=0?"Tükendi":p.stock}</td><td><button class="small-btn" onclick="editProduct('${p.id}');switchTab('addProduct')">Stok güncelle</button></td></tr>`).join("")}</tbody></table></div>` : `<div style="color:var(--ink-soft);font-size:14px;">Eşiğin altında ürün yok 👍</div>`}
+    </div>
+
+    <div class="stat-card" style="margin-bottom:16px;">
+      <div class="label">Aylık ciro ve kâr (son 12 ay, tamamlanan siparişler)</div>
+      <div style="font-size:12px;color:var(--ink-soft);margin-bottom:8px;">Toplam ciro <b>${fmt(totRev)}</b> • kâr <b>${fmt(totProfit)}</b> &nbsp; <span style="color:#E9C9C5;">■</span> ciro &nbsp;<span style="color:#C1443C;">■</span> kâr</div>
+      <div style="overflow-x:auto;">${monthlyChartSvg(series)}</div>
+    </div>
+
+    <div class="stat-card" style="margin-bottom:16px;">
+      <div class="label">En çok satanlar</div>
+      ${top.length ? top.map(t => `<div style="display:flex;align-items:center;gap:10px;margin:6px 0;font-size:13px;"><div style="flex:0 0 38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(t.name)}</div><div style="flex:1;background:var(--bg);border-radius:6px;height:14px;"><div style="width:${Math.round(t.qty/maxQty*100)}%;background:var(--accent);height:100%;border-radius:6px;"></div></div><div style="flex:0 0 auto;font-weight:700;">${t.qty} adet${t.profit!==null?` • ${fmt(t.profit)} kâr`:""}</div></div>`).join("") : `<div style="color:var(--ink-soft);font-size:14px;">Henüz tamamlanmış sipariş yok.</div>`}
+    </div>
+
+    <div class="stat-card" style="margin-bottom:16px;">
+      <div class="label">🔔 Gelince haber ver listesi</div>
+      ${waitRows ? `<div style="overflow-x:auto;"><table><thead><tr><th>Ürün</th><th>Kimler</th><th>Durum</th><th></th></tr></thead><tbody>${waitRows}</tbody></table></div>` : `<div style="color:var(--ink-soft);font-size:14px;">Bekleyen kayıt yok.</div>`}
+    </div>
+
+    <div class="stat-card">
+      <div class="label">Dışa aktar ve yedek</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="small-btn" style="padding:10px 14px;" onclick="ztExport('products')">Ürünler CSV</button>
+        <button class="small-btn" style="padding:10px 14px;" onclick="ztExport('orders')">Siparişler CSV</button>
+        <button class="small-btn" style="padding:10px 14px;" onclick="ztExport('sales')">Satış özeti CSV</button>
+        <button class="small-btn" style="padding:10px 14px;background:var(--ink);color:#fff;" onclick="ztBackup()">💾 Tam yedek (JSON)</button>
+      </div>
+      <div style="font-size:12px;color:var(--ink-soft);margin-top:8px;">CSV dosyaları Excel'de Türkçe karakterlerle açılır. Yedek; ürünleri, siparişleri, indirim kodlarını, ürün isteklerini ve haber ver kayıtlarını içerir.</div>
+    </div>`;
+  }
+
+  window.loadReports = async function(){
+    const root = $("reportsBody"); if (!root) return;
+    if (!window.__ztOrders) {
+      const { data } = await sb.from("orders").select("*").order("created_at", { ascending:false });
+      window.__ztOrders = data || [];
+    }
+    await loadNotify();
+    root.innerHTML = reportsHtml();
+    updateLowBadge();
+  };
+  window.ztSetLowThreshold = v => { localStorage.setItem(LOW_KEY, String(Math.max(0, parseInt(v,10) || 0))); loadReports(); };
+
+  async function loadNotify(){
+    const { data, error } = await sb.from("stock_notify").select("*").order("created_at", { ascending:true });
+    notifyReqs = error ? [] : (data || []);
+    if (error) console.warn("stock_notify okunamadı (tablo oluşturuldu mu?):", error.message);
+  }
+  window.ztNotifyDone = async function(pid){
+    if (!confirm("Bu ürün için bekleyen herkese haber verildi olarak kaydı silinsin mi?")) return;
+    const { error } = await sb.from("stock_notify").delete().eq("product_id", String(pid));
+    if (error) { toast("Silinemedi: " + error.message); return; }
+    toast("Tamam ✅"); await loadReports(); renderAdminProducts();
+  };
+  function updateLowBadge(){
+    const n = lowStock().length, tab = document.querySelector('.admin-tab[data-tab="reports"]');
+    if (!tab) return;
+    let b = tab.querySelector(".zt-low-badge");
+    if (!n) { b?.remove(); return; }
+    if (!b) { b = document.createElement("span"); b.className = "zt-low-badge"; b.style.cssText = "background:var(--accent);color:#fff;border-radius:999px;padding:1px 8px;font-size:11px;margin-left:6px;"; tab.appendChild(b); }
+    b.textContent = n;
+  }
+
+  /* CSV / yedek */
+  const csvCell = v => { let s = v === null || v === undefined ? "" : String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; };
+  const toCsv = (head, rows) => "\uFEFF" + [head].concat(rows).map(r => r.map(csvCell).join(";")).join("\r\n");
+  function download(name, text, mime){
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: mime || "text/csv;charset=utf-8" }));
+    a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  const today = () => new Date().toISOString().slice(0,10);
+  window.ztExport = async function(kind){
+    if (!window.__ztOrders && kind !== "products") { const { data } = await sb.from("orders").select("*").order("created_at",{ascending:false}); window.__ztOrders = data || []; }
+    if (kind === "products") {
+      download(`urunler-${today()}.csv`, toCsv(["Ürün","Kategori","Satış","Maliyet","Kâr/adet","Stok","Satılan","Açıklama"], products.map(p => [p.name,p.category,p.price,p.cost,Number(p.price||0)-Number(p.cost||0),p.stock,p.sold_count||0,p.description])));
+    } else if (kind === "orders") {
+      download(`siparisler-${today()}.csv`, toCsv(["Tarih","Müşteri","Telefon","Ürünler","Toplam","Kâr","Durum"], window.__ztOrders.map(o => [new Date(o.created_at).toLocaleString("tr-TR"), o.customer_name, o.customer_phone, (o.items||[]).map(i => `${i.name} x${i.qty}`).join(", "), o.total, orderProfit(o), o.status])));
+    } else {
+      download(`aylik-satis-${today()}.csv`, toCsv(["Ay","Sipariş","Ciro","Kâr"], monthlySeries().map(m => [monthLabel(m.k), m.n, m.rev.toFixed(2), m.profit.toFixed(2)])));
+    }
+  };
+  window.ztBackup = async function(){
+    toast("Yedek hazırlanıyor…");
+    const get = async t => { const { data, error } = await sb.from(t).select("*"); return error ? { _error: error.message } : data; };
+    const dump = { exported_at: new Date().toISOString(), products: await get("products"), orders: await get("orders"), discount_codes: await get("discount_codes"), product_requests: await get("product_requests"), stock_notify: await get("stock_notify") };
+    download(`ztconsept-yedek-${today()}.json`, JSON.stringify(dump, null, 2), "application/json");
+  };
+
+  /* ---------- 7) ADMIN'E BAĞLANTILAR ---------- */
+  const origRenderAdminProducts = window.renderAdminProducts;
+  window.renderAdminProducts = function(){
+    origRenderAdminProducts.apply(this, arguments);
+    const rows = document.querySelectorAll("#adminProductsBody tr");
+    rows.forEach(tr => {
+      const edit = tr.querySelector('button[onclick^="editProduct("]');
+      if (!edit) return;
+      const id = (edit.getAttribute("onclick").match(/'([^']+)'/) || [])[1];
+      if (!id || tr.querySelector(".zt-share-btn")) return;
+      const btn = document.createElement("button");
+      btn.className = "small-btn zt-share-btn"; btn.textContent = "📲"; btn.title = "Paylaşım metni";
+      btn.onclick = () => shareProductText(id);
+      edit.parentNode.insertBefore(btn, edit);
+      const waiting = notifyReqs.filter(r => String(r.product_id) === String(id)).length;
+      if (waiting) {
+        const stockCell = tr.children[6];
+        if (stockCell) stockCell.insertAdjacentHTML("beforeend", ` <span title="Haber bekleyen" style="background:var(--mustard);color:#fff;border-radius:999px;padding:1px 7px;font-size:11px;">🔔 ${waiting}</span>`);
+      }
+    });
+  };
+
+  const origSwitchTab = window.switchTab;
+  window.switchTab = function(tab){
+    const tabs = ["products","orders","addProduct","discounts","requests","qr","reports"];
+    tabs.forEach(t => { const el = $("tab-"+t); if (el) el.style.display = (t === tab) ? "block" : "none"; });
+    document.querySelectorAll(".admin-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+    if (tab === "discounts") loadDiscountCodes();
+    if (tab === "requests") loadProductRequests();
+    if (tab === "qr") renderQrTab();
+    if (tab === "reports") loadReports();
+  };
+
+  let notifyChannel = null;
+  window.ztAdminExtraInit = async function(){
+    await loadNotify();
+    renderAdminProducts();
+    updateLowBadge();
+    if (notifyChannel) return;
+    notifyChannel = sb.channel("notify-watch").on("postgres_changes", { event: "INSERT", schema: "public", table: "stock_notify" }, payload => {
+      try { if (typeof playNotificationSound === "function") playNotificationSound(); } catch(_){}
+      toast(`🔔 ${payload.new.customer_name || "Biri"} "${payload.new.product_name || "bir ürün"}" için haber bekliyor`);
+      if (window.Notification && Notification.permission === "granted") { try { new Notification("ztconsept — Haber bekleyen", { body: `${payload.new.customer_name} → ${payload.new.product_name}` }); } catch(_){} }
+      loadNotify().then(() => { renderAdminProducts(); if ($("tab-reports")?.style.display === "block") loadReports(); });
+    }).subscribe();
+  };
+
+  // stok 0'dan yukarı çıktığında bekleyenleri hatırlat
+  const origAddProduct = window.addProduct;
+  window.addProduct = async function(){
+    const before = JSON.parse(JSON.stringify(products.map(p => ({ id: p.id, stock: p.stock }))));
+    const res = await origAddProduct.apply(this, arguments);
+    try {
+      await new Promise(r => setTimeout(r, 600));
+      await loadNotify();
+      const restocked = products.filter(p => { const b = before.find(x => x.id === p.id); return b && b.stock !== null && b.stock <= 0 && (p.stock === null || p.stock > 0); });
+      restocked.forEach(p => { const n = notifyReqs.filter(r => String(r.product_id) === String(p.id)).length; if (n) toast(`🔔 "${p.name}" stokta, ${n} kişi haber bekliyor (Raporlar sekmesi)`); });
+      updateLowBadge();
+    } catch(_) {}
+    return res;
+  };
+})();
+
 </script>
 </html>
