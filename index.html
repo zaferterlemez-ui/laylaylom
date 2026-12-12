@@ -1919,7 +1919,7 @@ function handleZTSubmit(e){e.preventDefault();const i=document.getElementById("z
         }).select().single();
         if (error) throw error;
         
-        if (inserted) await sb.from("product_request_votes").insert({ request_id: inserted.id, voter_id: getVoterId() }).catch(()=>{});
+        if (inserted){ try { await sb.from("product_request_votes").insert({ request_id: inserted.id, voter_id: getVoterId() }); } catch(_){} }
         showToast(`🔔 "${p.name}" oylama listesine eklendi!`);
         await loadPublicRequests();
       }
@@ -2006,7 +2006,7 @@ function handleZTSubmit(e){e.preventDefault();const i=document.getElementById("z
           name, image_url: ztReqImgUrl || "", description: "Müşteri talebi"
         }).select().single();
         if (error) throw error;
-        if (inserted) await sb.from("product_request_votes").insert({ request_id: inserted.id, voter_id: getVoterId() }).catch(()=>{});
+        if (inserted){ try { await sb.from("product_request_votes").insert({ request_id: inserted.id, voter_id: getVoterId() }); } catch(_){} }
         card.remove();
         appendZTMessage("bot", `✅ **${name}** talebini görseliyle birlikte ana sayfadaki **Hangi Ürünü Görmek İstersin?** oylama listesine ekledim!`);
         await loadPublicRequests();
@@ -2244,10 +2244,15 @@ window.fillProductWithZT = async function () {
   function closeNotify(){ $("ztNotifyModal")?.classList.remove("open"); }
   window.ztCloseNotify = closeNotify;
 
+  const VOTED_KEY = "zt_restock_voted";
+  const votedSet = () => { try { return JSON.parse(localStorage.getItem(VOTED_KEY) || "[]"); } catch(_) { return []; } };
+  const markVoted = id => { const v = votedSet(); if (!v.includes(id)) localStorage.setItem(VOTED_KEY, JSON.stringify(v.concat(id))); };
   const origRestock = window.requestRestockProduct;
   window.requestRestockProduct = function(id){
     const p = (window.products || products || []).find(x => x.id === id);
     if (!p) return;
+    if (doneSet().includes(id)) { toast("Bu ürün için kaydınız zaten var 👍 Stok gelince haber vereceğiz"); return; }
+    const alreadyVoted = votedSet().includes(id);
     ensureNotifyModal();
     $("ztNotifySub").textContent = `"${p.name}" stoğa girdiğinde adınızı not alıp size haber verelim.`;
     const nameEl = $("ztNotifyName");
@@ -2268,13 +2273,18 @@ window.fillProductWithZT = async function () {
           toast("🔔 Tamam, stok gelince size haber vereceğiz!");
         }
         closeNotify();
-        if (typeof origRestock === "function") origRestock(id);
+        if (!alreadyVoted && typeof origRestock === "function") { markVoted(id); origRestock(id); }
       } catch(e){
         console.warn("stock_notify:", e);
         toast("Kaydedilemedi, tekrar deneyin");
       } finally { btn.disabled = false; }
     };
-    $("ztNotifyVoteOnly").onclick = () => { closeNotify(); if (typeof origRestock === "function") origRestock(id); };
+    $("ztNotifyVoteOnly").onclick = () => {
+      closeNotify();
+      if (alreadyVoted) { toast("Bu ürün için zaten oy verdiniz 👍"); return; }
+      markVoted(id);
+      if (typeof origRestock === "function") origRestock(id);
+    };
   };
 
   /* ---------- 3) BENZER ÜRÜNLER (müşteri tarafı, AI maliyeti yok) ---------- */
@@ -2475,6 +2485,7 @@ window.fillProductWithZT = async function () {
 
     <div class="stat-card" style="margin-bottom:16px;">
       <div class="label">🔔 Gelince haber ver listesi</div>
+      <div style="font-size:12px;color:var(--ink-soft);margin-bottom:8px;">Burada sadece ismini bırakanlar görünür. İsim yazmadan verilen oylar "Ürün İstekleri" sekmesinde sayılır.</div>
       ${waitRows ? `<div style="overflow-x:auto;"><table><thead><tr><th>Ürün</th><th>Kimler</th><th>Durum</th><th></th></tr></thead><tbody>${waitRows}</tbody></table></div>` : `<div style="color:var(--ink-soft);font-size:14px;">Bekleyen kayıt yok.</div>`}
     </div>
 
