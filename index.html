@@ -378,10 +378,17 @@
   </div>
   <div class="drawer-body" id="cartBody"></div>
   <div class="drawer-footer">
-    <div class="total-row"><span>Toplam</span><span id="cartTotal">0 ₺</span></div>
-    <input class="field" id="custName" placeholder="Adınız Soyadınız">
-    <button class="whatsapp-btn" id="orderBtn" onclick="sendOrder()">📲 WhatsApp'tan Sipariş Ver</button>
+  <div id="subtotalRow" style="display:none;justify-content:space-between;font-size:14px;color:var(--ink-soft);margin-bottom:6px;">
+    <span>Ara Toplam</span><span id="cartSubtotal">0,00 ₺</span>
   </div>
+  <div class="total-row"><span>Toplam</span><span id="cartTotal">0,00 ₺</span></div>
+  <div style="display:flex;gap:8px;margin-bottom:6px;">
+    <input class="field" id="discountCodeInput" placeholder="İndirim kodu (opsiyonel)" style="margin-bottom:0;text-transform:uppercase;">
+    <button type="button" class="small-btn" onclick="applyDiscountCode()" style="padding:0 14px;white-space:nowrap;">Uygula</button>
+  </div>
+  <div id="discountMsg" style="font-size:12px;margin-bottom:10px;min-height:16px;"></div>
+  <input class="field" id="custName" placeholder="Adınız Soyadınız">
+  <button type="button" class="whatsapp-btn" id="orderBtn" onclick="sendOrder()">📲 WhatsApp'tan Sipariş Ver</button>
 </div>
 
 <!-- ADMIN LOGIN MODAL -->
