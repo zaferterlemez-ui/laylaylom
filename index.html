@@ -334,7 +334,7 @@
         ✨ ZT Asistan'a Sor
       </button>
     </div>
-  </section>
+</section>
 
   <main>
     <div id="katalog" class="section-title">
@@ -378,17 +378,15 @@
   </div>
   <div class="drawer-body" id="cartBody"></div>
   <div class="drawer-footer">
-    <div id="subtotalRow" style="display:none;justify-content:space-between;font-size:14px;color:var(--ink-soft);margin-bottom:6px;">
-      <span>Ara Toplam</span><span id="cartSubtotal">0,00 ₺</span>
-    </div>
-    <div class="total-row"><span>Toplam</span><span id="cartTotal">0,00 ₺</span></div>
     <div style="display:flex;gap:8px;margin-bottom:6px;">
-      <input class="field" id="discountCodeInput" placeholder="İndirim kodu (opsiyonel)" style="margin-bottom:0;text-transform:uppercase;">
-      <button type="button" class="small-btn" onclick="applyDiscountCode()" style="padding:0 14px;white-space:nowrap;">Uygula</button>
+      <input class="field" id="discountCodeInput" placeholder="İndirim kodu (varsa)" autocomplete="off" style="margin:0;flex:1;text-transform:uppercase;" onkeydown="if(event.key==='Enter'){event.preventDefault();applyDiscountCode();}">
+      <button type="button" class="small-btn" onclick="applyDiscountCode()" style="padding:0 16px;">Uygula</button>
     </div>
-    <div id="discountMsg" style="font-size:12px;margin-bottom:10px;min-height:16px;"></div>
+    <div id="discountMsg" style="font-size:12px;min-height:16px;margin-bottom:6px;"></div>
+    <div class="total-row" id="subtotalRow" style="display:none;"><span>Ara toplam</span><span id="cartSubtotal">0 ₺</span></div>
+    <div class="total-row"><span>Toplam</span><span id="cartTotal">0 ₺</span></div>
     <input class="field" id="custName" placeholder="Adınız Soyadınız">
-    <button type="button" class="whatsapp-btn" id="orderBtn" onclick="sendOrder()">📲 WhatsApp'tan Sipariş Ver</button>
+    <button class="whatsapp-btn" id="orderBtn" onclick="sendOrder()">📲 WhatsApp'tan Sipariş Ver</button>
   </div>
 </div>
 
@@ -463,7 +461,7 @@
     <div id="tab-orders" style="display:none;">
       <div style="overflow-x:auto;">
       <table>
-        <thead><tr><th>Tarih</th><th>Müşteri</th><th>Telefon</th><th>Ürünler</th><th>Toplam</th><th>Kâr</th><th>Durum</th><th></th></tr></thead>
+        <thead><tr><th>Tarih</th><th>Müşteri</th><th>Telefon</th><th>Ürünler (fotoğraf · adet · birim fiyat)</th><th>Sipariş Toplamı</th><th>Kâr</th><th>Durum</th><th></th></tr></thead>
         <tbody id="adminOrdersBody"></tbody>
       </table>
       </div>
@@ -471,7 +469,7 @@
 
     <div id="tab-addProduct" style="display:none;">
       <div class="modal" style="max-width:520px;padding:24px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; gap:10px; flex-wrap:wrap;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; gap:10px; flex-wrap:wrap;">
           <h3 style="margin:0;" id="productFormTitle">Yeni Ürün</h3>
           <button type="button" id="ztAdminGenBtn" onclick="fillProductWithZT()" style="background:#2B241D; color:#FFFFFF; border:1px solid #C1443C; border-radius:999px; padding:8px 16px; font-size:18.5px; font-weight:600; cursor:pointer;">✨ ZT Asistan ile Doldur</button>
         </div>
@@ -566,8 +564,7 @@
       <div id="detailStock" class="stock-warn" style="margin-bottom:10px;"></div>
       <div class="card-footer" style="gap:6px;flex-wrap:wrap;">
         <span class="price" style="font-size:22px;" id="detailPrice"></span>
-        <button class="add-btn" id="detailAddBtn" style="padding:12px 22px;font-size:14px;">Sepete Ekle</button>
-        <button type="button" id="detailShareBtn" class="small-btn" style="padding:12px 14px;font-size:13px;">🔗 Bağlantıyı Kopyala</button>
+        <button class="add-btn" id="detailAddBtn" style="padding:12px 22px;font-size:14px;">Sepete Ekle</button><button type="button" id="detailShareBtn" class="small-btn" style="padding:12px 14px;font-size:13px;">🔗 Bağlantıyı Kopyala</button>
       </div>
     </div>
   </div>
@@ -596,8 +593,8 @@ let products = [];
 let cart = loadCartFromStorage();
 let activeCategory = "Tümü";
 let editingProductId = null;
-let currentEditImages = [];
-let cardImageIndex = {};
+let currentEditImages = []; // mevcut ürün görselleri (düzenlerken korunur)
+let cardImageIndex = {}; // ana sayfada her ürünün hangi fotoğrafta olduğu
 let favorites = loadFavorites();
 
 function loadFavorites(){
@@ -686,9 +683,10 @@ async function voteForRequest(id){
 
 // ===== PRODUCTS (PUBLIC) =====
 async function loadProducts(){
+  // Ziyaretçi: maliyet sütunu olmayan "products_public" görünümü. Admin (oturum açık): tam tablo.
   const { data: { session: _sess } } = await sb.auth.getSession();
   let { data, error } = await sb.from(_sess ? "products" : "products_public").select("*").order("created_at", { ascending:false });
-  if (error && !_sess){
+  if (error && !_sess){ // güvenlik SQL'i henüz çalıştırılmadıysa eski yola dön
     ({ data, error } = await sb.from("products").select("*").order("created_at", { ascending:false }));
   }
   if (error){
@@ -713,11 +711,11 @@ function syncCartWithProducts(){
   let changed = false;
   cart = cart.filter(c => {
     const p = products.find(x => x.id === c.id);
-    if (!p){ changed = true; return false; }
+    if (!p){ changed = true; return false; } // ürün artık yok, sepetten çıkar
     if (p.price !== c.price){ c.price = p.price; changed = true; }
     c.stock = p.stock;
     if (p.stock !== null && p.stock !== undefined){
-      if (p.stock <= 0){ changed = true; return false; }
+      if (p.stock <= 0){ changed = true; return false; } // stokta kalmadı, sepetten çıkar
       if (c.qty > p.stock){ c.qty = p.stock; changed = true; }
     }
     return true;
@@ -863,6 +861,7 @@ function renderGrid(){
   grid.innerHTML = visible.map(renderProductCard).join("");
 }
 
+
 function changeCardImage(event, id, delta){
   event.stopPropagation();
   const p = products.find(x => x.id === id);
@@ -998,7 +997,7 @@ async function applyDiscountCode(){
   let res = null;
   const { data, error } = await sb.rpc("check_discount", { p_code: code });
   if (error){
-    if (error.code === "PGRST202"){
+    if (error.code === "PGRST202"){ // sunucu fonksiyonu henüz kurulmamış: eski yöntem
       const r = await sb.from("discount_codes").select("*").eq("code", code).eq("active", true).maybeSingle();
       if (r.error || !r.data) return fail("Geçersiz indirim kodu");
       if (r.data.max_uses !== null && r.data.used_count >= r.data.max_uses) return fail("Bu kodun kullanım limiti dolmuş");
@@ -1026,6 +1025,7 @@ function closeCart(){
 }
 
 // ===== ORDER -> SUPABASE + WHATSAPP =====
+// Sunucu fonksiyonu kurulmamışsa kullanılan eski yol (SQL çalıştırılınca devre dışı kalır)
 async function legacyCreateOrder(name){
   const subtotal = cart.reduce((s,c)=>s+c.price*c.qty,0);
   const pct = appliedDiscount ? appliedDiscount.discount_percent : 0;
@@ -1045,6 +1045,7 @@ async function sendOrder(){
   if (window._ztSending) return;
   window._ztSending = true;
   try {
+    // Fiyat, indirim ve maliyet sunucuda hesaplanır; tarayıcıdan sadece ürün ve adet gider.
     let order = null;
     const { data, error } = await sb.rpc("create_order", {
       p_customer_name: name,
@@ -1135,7 +1136,7 @@ async function showAdmin(){
 }
 
 function subscribeToNewOrders(){
-  if (orderChannel) return;
+  if (orderChannel) return; // zaten dinleniyor
   orderChannel = sb
     .channel("orders-watch")
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "orders" }, (payload) => {
@@ -1242,17 +1243,64 @@ function renderAdminProducts(){
 
 const ORDER_STATUSES = ["yeni","onaylandı","kargoda","tamamlandı","iptal"];
 
+// Siparişteki ürünün fotoğrafı: önce ürün kimliği, eski kayıtlarda ad eşleşmesi
+function orderItemImage(i){
+  const list = Array.isArray(products) ? products : [];
+  let p = (i.id !== undefined && i.id !== null) ? list.find(x => String(x.id) === String(i.id)) : null;
+  if (!p && i.name){
+    const n = String(i.name).trim().toLocaleLowerCase("tr");
+    p = list.find(x => String(x.name || "").trim().toLocaleLowerCase("tr") === n);
+  }
+  if (!p) return "";
+  return (Array.isArray(p.images) && p.images[0]) ? p.images[0] : (p.image_url || "");
+}
+
+function ztOpenOrderImage(src, caption){
+  let ov = document.getElementById("ztOrderImgOverlay");
+  if (!ov){
+    ov = document.createElement("div");
+    ov.id = "ztOrderImgOverlay";
+    ov.style.cssText = "position:fixed;inset:0;background:rgba(20,15,10,.88);z-index:400;display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px;cursor:zoom-out;";
+    ov.innerHTML = '<img id="ztOrderImgBig" alt="" style="max-width:92vw;max-height:78vh;border-radius:12px;background:#fff;object-fit:contain;"><div id="ztOrderImgCap" style="color:#fff;margin-top:14px;font-size:15px;text-align:center;max-width:90vw;"></div><div style="color:#ddd;font-size:12px;margin-top:6px;">Kapatmak için dokunun</div>';
+    ov.onclick = () => { ov.style.display = "none"; };
+    document.body.appendChild(ov);
+    document.addEventListener("keydown", e => { if (e.key === "Escape") ov.style.display = "none"; });
+  }
+  document.getElementById("ztOrderImgBig").src = src;
+  document.getElementById("ztOrderImgCap").textContent = caption || "";
+  ov.style.display = "flex";
+}
+document.addEventListener("click", e => {
+  const t = e.target;
+  if (t && t.classList && t.classList.contains("ord-img")) ztOpenOrderImage(t.dataset.full, t.dataset.cap);
+});
+
 function renderAdminOrders(orders){
   document.getElementById("adminOrdersBody").innerHTML = orders.map(o => {
     const profitOfOrder = orderProfit(o);
+    const itemsHtml = (o.items || []).map(i => {
+      const qty = Number(i.qty || 0), price = Number(i.price || 0);
+      const full = orderItemImage(i);
+      const cap = `${i.name} — ${qty} adet × ${formatPrice(price)} = ${formatPrice(price * qty)}`;
+      const img = full
+        ? `<img class="ord-img" src="${escapeHtml(thumbUrl(full))}" data-full="${escapeHtml(full)}" data-cap="${escapeHtml(cap)}" alt="${escapeHtml(i.name)}" loading="lazy" onerror="this.onerror=null;this.src=this.dataset.full" style="width:52px;height:52px;object-fit:cover;border-radius:8px;cursor:zoom-in;flex:0 0 auto;background:var(--bg);">`
+        : `<div title="Fotoğraf bulunamadı (ürün silinmiş olabilir)" style="width:52px;height:52px;border-radius:8px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:20px;flex:0 0 auto;">📦</div>`;
+      return `<div style="display:flex;gap:10px;align-items:center;padding:4px 0;">
+        ${img}
+        <div style="font-size:13px;line-height:1.35;">
+          <div style="font-weight:600;color:var(--ink);">${escapeHtml(i.name)}</div>
+          <div style="color:var(--ink-soft);">${qty} adet × ${formatPrice(price)} = <b>${formatPrice(price * qty)}</b></div>
+        </div>
+      </div>`;
+    }).join("") || "-";
     return `
     <tr>
       <td>${new Date(o.created_at).toLocaleString("tr-TR")}</td>
       <td>${escapeHtml(o.customer_name||"-")}</td>
       <td>${escapeHtml(o.customer_phone||"-")}</td>
-      <td style="max-width:220px;font-size:12px;color:var(--ink-soft);">${(o.items||[]).map(i=>`${escapeHtml(i.name)} x${i.qty}`).join(", ")}</td>
-      <td>${formatPrice(o.total)}</td>
-      <td style="font-weight:700;">${formatPrice(profitOfOrder)}</td>
+      <td style="min-width:260px;">${itemsHtml}</td>
+      <td style="font-weight:700;white-space:nowrap;">${formatPrice(o.total)}</td>
+      <td style="font-weight:700;white-space:nowrap;color:${profitOfOrder >= 0 ? "#2a8a4a" : "var(--accent-dark)"};">${formatPrice(profitOfOrder)}</td>
       <td>
         <select class="small-btn" style="font-weight:600;" onchange="updateOrderStatus('${o.id}', this.value)">
           ${ORDER_STATUSES.map(s => `<option value="${s}" ${o.status===s?"selected":""}>${s}</option>`).join("")}
@@ -1355,16 +1403,17 @@ async function compressImage(file, maxDim = 1200, quality = 0.8){
     ctx.fillRect(0, 0, w, h);
     ctx.drawImage(bitmap, 0, 0, w, h);
     const blob = await new Promise(res => canvas.toBlob(res, "image/jpeg", quality));
-    if (!blob || blob.size >= file.size) return file;
+    if (!blob || blob.size >= file.size) return file; // küçülmediyse orijinali kullan
     return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
   }catch(e){
-    return file;
+    return file; // tarayıcı desteklemiyorsa orijinal yüklenir
   }
 }
 
 const THUMB_DIM = 400;
 const BUCKET_PUBLIC = "/storage/v1/object/public/product-images/";
 
+// Ana fotoğraf adresinden küçük (kart) fotoğrafın adresini üretir: abc.jpg -> abc_t.jpg
 function thumbUrl(url){
   if (!url || !url.includes(BUCKET_PUBLIC)) return url;
   return url.replace(/(\.[A-Za-z0-9]+)(\?.*)?$/, "_t$1$2");
@@ -1377,6 +1426,7 @@ async function uploadFileToBucket(file, thumbFile){
   const { error: upErr } = await sb.storage.from("product-images").upload(`${base}.${ext}`, file, opts(file));
   if (upErr) throw upErr;
   if (thumbFile){
+    // küçük kopya başarısız olursa sorun değil, site büyük fotoğrafa döner
     await sb.storage.from("product-images").upload(`${base}_t.${ext}`, thumbFile, opts(thumbFile)).catch(()=>{});
   }
   const { data } = sb.storage.from("product-images").getPublicUrl(`${base}.${ext}`);
@@ -1464,9 +1514,8 @@ async function addProduct(){
 }
 
 function switchTab(tab){
-  ["products","orders","addProduct","discounts","requests","qr","reports"].forEach(t => {
-    const el = document.getElementById("tab-"+t);
-    if (el) el.style.display = (t===tab) ? "block" : "none";
+  ["products","orders","addProduct","discounts","requests","qr"].forEach(t => {
+    document.getElementById("tab-"+t).style.display = (t===tab) ? "block" : "none";
   });
   document.querySelectorAll(".admin-tab").forEach(b => {
     b.classList.toggle("active", b.dataset.tab === tab);
@@ -1636,7 +1685,7 @@ function renderQrTab(){
 }
 
 // ===== ESKİ FOTOĞRAFLARI KÜÇÜLT =====
-const OPT_MIN_BYTES = 350 * 1024;
+const OPT_MIN_BYTES = 350 * 1024; // bunun altındaki fotoğraflara dokunma
 const PUBLIC_MARK = "/storage/v1/object/public/product-images/";
 
 function storagePathFromUrl(url){
@@ -1648,7 +1697,7 @@ function storagePathFromUrl(url){
 async function ensureThumb(url, file){
   const path = storagePathFromUrl(url);
   if (!path) return;
-  try{ const r = await fetch(thumbUrl(url)); if (r.ok) return; }catch(e){}
+  try{ const r = await fetch(thumbUrl(url)); if (r.ok) return; }catch(e){} // zaten var
   const thumb = await compressImage(file, THUMB_DIM, 0.75);
   const dot = path.lastIndexOf(".");
   const tPath = dot === -1 ? path + "_t" : path.slice(0, dot) + "_t" + path.slice(dot);
@@ -1670,7 +1719,7 @@ async function optimizeUrl(url){
       return { url: newUrl, oldPath, saved: blob.size - small.size };
     }
   }
-  await ensureThumb(url, file);
+  await ensureThumb(url, file); // büyük değilse veya küçülmediyse sadece küçük kopyasını üret
   return null;
 }
 
@@ -1729,10 +1778,11 @@ async function optimizeExistingImages(){
 }
 
 // ===== TRAFİK SAYACI VE KOTA ALARMI =====
-const QUOTA_EGRESS_MB = 5120;
-const QUOTA_STORAGE_MB = 1024;
-const ALERT_PCT = 70;
+const QUOTA_EGRESS_MB = 5120;   // Supabase ücretsiz plan: aylık 5 GB cached egress
+const QUOTA_STORAGE_MB = 1024;  // 1 GB depolama
+const ALERT_PCT = 70;           // %70'te alarm
 
+// Ziyaretçinin tarayıcısı kaç fotoğraf yüklediğini sayar ve ayrılırken tek satır olarak gönderir
 let trafficCounts = { thumbs: 0, fulls: 0 };
 document.addEventListener("load", (e) => {
   const t = e.target;
@@ -1794,6 +1844,7 @@ async function loadQuotaStatus(){
   }
 }
 
+// Sipariş kârı = (indirimli) toplam tutar − toplam maliyet. İndirim kodu kullanılan siparişlerde de doğru çıkar.
 function orderProfit(o){
   const cost = (o.items || []).reduce((s,i) => s + Number(i.cost || 0) * Number(i.qty || 0), 0);
   return Number(o.total || 0) - cost;
@@ -1813,7 +1864,6 @@ function showToast(msg){
   setTimeout(()=>t.classList.remove("show"), 2500);
 }
 </script>
-
 <!-- ZT ASISTAN WIDGET -->
 <div id="ztChatBox" style="display:none;position:fixed;bottom:24px;right:24px;width:min(380px,calc(100vw - 32px));max-height:560px;background:#FFFFFF;border:1px solid #EAD4C5;border-radius:18px;box-shadow:0 18px 42px rgba(43,36,29,.25);z-index:95;flex-direction:column;overflow:hidden;font-family:'Work Sans',sans-serif;">
   <div id="ztChatHeader" style="background:#2B241D;color:#FFFFFF;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;cursor:grab;user-select:none;">
@@ -1837,7 +1887,6 @@ function showToast(msg){
     <button type="submit" style="background:#C1443C;color:#fff;padding:0 16px;border-radius:10px;font-weight:600;font-size:13px;cursor:pointer;">Gönder</button>
   </form>
 </div>
-
 <script>
 const ZT_DEFAULT_ICON="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23FFFDF8'/%3E%3Ctext x='50' y='58' font-size='42' text-anchor='middle'%3E🛍️%3C/text%3E%3C/svg%3E";
 let ztFoundImageUrl="",ztImgSearchTimer=null,ztInitialized=false;
@@ -1847,14 +1896,13 @@ function searchZTReqImage(val){const t=document.getElementById("ztReqTitle"),s=d
 async function submitZTProductRequest(){const inp=document.getElementById("ztReqInput"),st=document.getElementById("ztReqStatus"),btn=document.getElementById("ztReqSubmitBtn"),name=inp.value.trim();if(!name)return inp.focus();btn.disabled=true;btn.textContent="Ekleniyor…";try{const{error}=await sb.from("product_requests").insert({name:name,image_url:ztFoundImageUrl||"",description:"Müşteri talebi"});if(error)throw error;inp.value="";ztFoundImageUrl="";document.getElementById("ztReqImg").src=ZT_DEFAULT_ICON;document.getElementById("ztReqTitle").textContent="Örn: Tesbih";st.textContent=`✅ "${name}" oylama listesine eklendi!`;appendZTMessage("bot",`**${name}** talebini ana sayfadaki oylama listesine ekledim!`);if(typeof loadPublicRequests==="function")await loadPublicRequests()}catch(e){st.textContent="Hata oluştu."}finally{btn.disabled=false;btn.textContent="🗳️ Oylama Listesine Ekle"}}
 function toggleZTChat(force){const b=document.getElementById("ztChatBox");if(!b)return;const open=typeof force==="boolean"?force:(b.style.display==="none"||b.style.display==="");b.style.display=open?"flex":"none";if(open&&!ztInitialized){ztInitialized=true;const w=document.getElementById("ztQuickReplies");w.innerHTML=ZT_QUICK_REPLIES.map((it,idx)=>`<button type="button" onclick="sendZTMessage(ZT_QUICK_REPLIES[${idx}].msg)" style="background:#FFFFFF;border:1px solid #EAD4C5;color:#2B241D;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:600;cursor:pointer;">${it.label}</button>`).join("");appendZTMessage("bot","Merhaba! Ben **ZT Asistan**. Teslimat, ödeme, stoktaki ürünler veya ürün taleplerin hakkında yardımcı olabilirim.")}}
 function appendZTMessage(sender,text,typing=false){const l=document.getElementById("ztChatMessages"),r=document.createElement("div"),u=sender==="user";r.style.cssText=`align-self:${u?"flex-end":"flex-start"};max-width:86%;background:${u?"#2B241D":"#FFFFFF"};color:${u?"#FFFFFF":"#2B241D"};border:${u?"none":"1px solid #EAD4C5"};padding:10px 13px;border-radius:14px;`;r.innerHTML=typing?"<em>Yanıt hazırlanıyor…</em>":escapeHtml(text).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\n/g,"<br>");l.appendChild(r);l.scrollTop=l.scrollHeight;return r}
-function getZTFallbackReply(t){const q=t.toLowerCase();if(q.includes("teslim")||q.includes("kargo"))return"Kargo yok; ürünleri **elden** teslim ediyoruz.";if(q.includes("güven"))return"Bu vitrin kendi **çalışma arkadaşlarımıza** özel hazırlandı. Ürünleri görerek elden teslim alabilirsin.";if (q.includes("ödeme")) {
-  return "Ödemeyi **peşin**, **maaşta ödeme**, **ikramiyeli ayda ödeme** veya **diğer tarafta ödeme :)** seçeneklerinden size en uygun olanıyla yapabilirsiniz.";}if(q.includes("stok")||q.includes("ürün")||q.includes("fiyat")){const list=products.slice(0,5).map(p=>`• **${p.name}**: ${formatPrice(p.price)}`).join("\n");return list?`Katalogdaki bazı ürünler:\n${list}`:"Yukarıdaki listeden ürünleri inceleyebilirsin."}return"Bu konuda en net bilgiyi WhatsApp üzerinden hemen verebilirim."}
+function getZTFallbackReply(t){const q=t.toLowerCase();if(q.includes("teslim")||q.includes("kargo"))return"Kargo yok; ürünleri **elden** teslim ediyoruz.";if(q.includes("güven"))return"Bu vitrin kendi **çalışma arkadaşlarımıza** özel hazırlandı. Ürünleri görerek elden teslim alabilirsin.";if(q.includes("ödeme"))return"Ödeme detayları maaşta ödeme, ikramiyeli ayda ödeme veya taksitle ödeme seçeneklerinden istediğinizi seçebilirsiniz.";if(q.includes("stok")||q.includes("ürün")||q.includes("fiyat")){const list=products.slice(0,5).map(p=>`• **${p.name}**: ${formatPrice(p.price)}`).join("\n");return list?`Katalogdaki bazı ürünler:\n${list}`:"Yukarıdaki listeden ürünleri inceleyebilirsin."}return"Bu konuda en net bilgiyi WhatsApp üzerinden hemen verebilirim."}
 async function sendZTMessage(text){const clean=(text||"").trim();if(!clean)return;appendZTMessage("user",clean);const typ=appendZTMessage("bot","",true);let reply=null;const cat=(typeof buildZTCatalogContext==="function")?buildZTCatalogContext(clean):"";try{const{data,error}=await sb.functions.invoke("zt-asistan",{body:{message:clean,catalogContext:cat}});if(!error&&data&&data.reply)reply=data.reply}catch(e){}if(!reply)reply=getZTFallbackReply(clean);if(typ)typ.remove();appendZTMessage("bot",reply)}
 function handleZTSubmit(e){e.preventDefault();const i=document.getElementById("ztChatInput");if(!i)return;const v=i.value;i.value="";sendZTMessage(v)}
 </script>
-
 <script>
 (function(){
+  // 1. URL'de ?urun=ID varsa sayfa acilinca direkt urun detayini ac
   const origLoadProducts = window.loadProducts;
   window.loadProducts = async function(){
     await origLoadProducts.apply(this, arguments);
@@ -1865,6 +1913,7 @@ function handleZTSubmit(e){e.preventDefault();const i=document.getElementById("z
     }
   };
 
+  // 2. Urun Detayina Baglanti Kopyala ve Tukenen Urun Talep Butonu Ekle
   const origOpenDetail = window.openProductDetail;
   window.openProductDetail = function(id){
     origOpenDetail.apply(this, arguments);
@@ -1893,6 +1942,7 @@ function handleZTSubmit(e){e.preventDefault();const i=document.getElementById("z
     }
   };
 
+  // Tukenen urun kartlarina "Tekrar Gelsin" butonu ekle
   const origRenderCard = window.renderProductCard;
   window.renderProductCard = function(p){
     let html = origRenderCard.apply(this, arguments);
@@ -1905,6 +1955,7 @@ function handleZTSubmit(e){e.preventDefault();const i=document.getElementById("z
     return html;
   };
 
+  // Tukenen urunu dogrudan product_requests oylama listesine ekle
   window.requestRestockProduct = async function(id){
     const p = products.find(x => x.id === id);
     if (!p) return;
@@ -1920,6 +1971,7 @@ function handleZTSubmit(e){e.preventDefault();const i=document.getElementById("z
           description: "Tükenen ürün — tekrar stok talebi"
         }).select().single();
         if (error) throw error;
+        
         if (inserted){ try { await sb.from("product_request_votes").insert({ request_id: inserted.id, voter_id: getVoterId() }); } catch(_){} }
         showToast(`🔔 "${p.name}" oylama listesine eklendi!`);
         await loadPublicRequests();
@@ -1930,9 +1982,10 @@ function handleZTSubmit(e){e.preventDefault();const i=document.getElementById("z
     }
   };
 
+  // 3. ZT Asistan: Katalog Fiyatlarini Tanit + Gorselli Urun Istegi Mini Formu
   const origRenderQuick = window.renderZTQuickReplies;
   window.renderZTQuickReplies = function(){
-    if (typeof origRenderQuick === "function") { origRenderQuick.apply(this, arguments); }
+    origRenderQuick.apply(this, arguments);
     const wrap = document.getElementById("ztQuickReplies");
     if (!wrap) return;
     Array.from(wrap.querySelectorAll("button")).forEach(b => {
@@ -2017,6 +2070,7 @@ function handleZTSubmit(e){e.preventDefault();const i=document.getElementById("z
     });
   };
 
+  // ZT Asistan mesaj gonderirken guncel katalog fiyatlarini ve stoklarini da gonder
   const origZtCall = window.ztCall;
   if (typeof origZtCall === "function") window.ztCall = async function(payload){
     if (!payload.type && Array.isArray(products) && products.length){
@@ -2026,12 +2080,12 @@ function handleZTSubmit(e){e.preventDefault();const i=document.getElementById("z
       }).join("\n");
       payload = { ...payload, catalogContext: catSummary, message: `${payload.message}\n\n[Güncel Katalog ve Fiyatlar]:\n${catSummary}` };
     }
-    return origZtCall.call(this, payload);
+   return origZtCall.call(this, payload);
   };
 })();
 </script>
-
 <script>
+
 window.fillProductWithZT = async function () {
   const btn = document.getElementById("ztAdminGenBtn");
   const n = document.getElementById("pName");
@@ -2182,8 +2236,8 @@ window.fillProductWithZT = async function () {
   }
 };
 </script>
-
 <script>
+/* ===== ztconsept eklentileri: raporlar, haber ver, paylaşım metni, benzer ürünler, PWA ===== */
 (function(){
   "use strict";
   const $ = id => document.getElementById(id);
@@ -2193,6 +2247,7 @@ window.fillProductWithZT = async function () {
   const toast = m => (typeof showToast === "function" ? showToast(m) : alert(m));
   const siteLink = id => `${location.origin}${location.pathname}?urun=${encodeURIComponent(id)}`;
 
+  /* ---------- 1) PWA ---------- */
   if ("serviceWorker" in navigator && location.protocol === "https:") {
     window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(()=>{}));
   }
@@ -2222,9 +2277,10 @@ window.fillProductWithZT = async function () {
     setTimeout(() => showInstallPill("📲 Paylaş ▸ Ana Ekrana Ekle", () => toast("Safari'de alttaki Paylaş simgesine, sonra 'Ana Ekrana Ekle'ye dokunun")), 4000);
   }
 
+  /* ---------- 2) GELİNCE HABER VER ---------- */
   const NOTIFY_KEY = "zt_notify_done";
   const doneSet = () => { try { return JSON.parse(localStorage.getItem(NOTIFY_KEY) || "[]"); } catch(_) { return []; } };
-  let notifyReqs = [];
+  let notifyReqs = []; // admin tarafı
 
   function ensureNotifyModal(){
     if ($("ztNotifyModal")) return;
@@ -2287,6 +2343,7 @@ window.fillProductWithZT = async function () {
     };
   };
 
+  /* ---------- 3) BENZER ÜRÜNLER (müşteri tarafı, AI maliyeti yok) ---------- */
   const STOP = new Set(["ve","ile","için","adet","li","lı","lu","lü","set","takım"]);
   const tokens = s => trLower(s).split(/[^a-zçğıöşü0-9]+/).filter(t => t.length >= 3 && !STOP.has(t) && !/^\d+$/.test(t));
   function similarProducts(p, limit = 4){
@@ -2327,6 +2384,7 @@ window.fillProductWithZT = async function () {
     if (p) { try { renderSimilar(p); } catch(e){ console.warn(e); } $("detailModal")?.querySelector(".modal")?.scrollTo?.(0,0); }
   };
 
+  /* ---------- 4) SOHBET İÇİN AKILLI KATALOG BAĞLAMI ---------- */
   window.buildZTCatalogContext = function(question){
     const list = Array.isArray(window.products || products) ? (window.products || products) : [];
     if (!list.length) return "";
@@ -2354,6 +2412,7 @@ window.fillProductWithZT = async function () {
     return (head + "\n" + body).slice(0, 3500);
   };
 
+  /* ---------- 5) ADMIN: PAYLAŞIM METNİ ---------- */
   function shareTemplate(p){
     const desc = String(p.description || "").split(/(?<=[.!?])\s+/)[0] || "";
     const lines = [`🛍️ *${p.name}*`];
@@ -2403,6 +2462,7 @@ window.fillProductWithZT = async function () {
     };
   };
 
+  /* ---------- 6) ADMIN: RAPORLAR ---------- */
   const LOW_KEY = "zt_low_stock_threshold";
   const lowThreshold = () => Math.max(0, parseInt(localStorage.getItem(LOW_KEY) || "3", 10) || 3);
   const monthKey = d => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}`; };
@@ -2529,6 +2589,7 @@ window.fillProductWithZT = async function () {
     b.textContent = n;
   }
 
+  /* CSV / yedek */
   const csvCell = v => { let s = v === null || v === undefined ? "" : String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; };
   const toCsv = (head, rows) => "\uFEFF" + [head].concat(rows).map(r => r.map(csvCell).join(";")).join("\r\n");
   function download(name, text, mime){
@@ -2555,6 +2616,7 @@ window.fillProductWithZT = async function () {
     download(`ztconsept-yedek-${today()}.json`, JSON.stringify(dump, null, 2), "application/json");
   };
 
+  /* ---------- 7) ADMIN'E BAĞLANTILAR ---------- */
   const origRenderAdminProducts = window.renderAdminProducts;
   window.renderAdminProducts = function(){
     origRenderAdminProducts.apply(this, arguments);
@@ -2578,7 +2640,12 @@ window.fillProductWithZT = async function () {
 
   const origSwitchTab = window.switchTab;
   window.switchTab = function(tab){
-    if (typeof origSwitchTab === "function") origSwitchTab.apply(this, arguments);
+    const tabs = ["products","orders","addProduct","discounts","requests","qr","reports"];
+    tabs.forEach(t => { const el = $("tab-"+t); if (el) el.style.display = (t === tab) ? "block" : "none"; });
+    document.querySelectorAll(".admin-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+    if (tab === "discounts") loadDiscountCodes();
+    if (tab === "requests") loadProductRequests();
+    if (tab === "qr") renderQrTab();
     if (tab === "reports") loadReports();
   };
 
@@ -2596,6 +2663,7 @@ window.fillProductWithZT = async function () {
     }).subscribe();
   };
 
+  // stok 0'dan yukarı çıktığında bekleyenleri hatırlat
   const origAddProduct = window.addProduct;
   window.addProduct = async function(){
     const before = JSON.parse(JSON.stringify(products.map(p => ({ id: p.id, stock: p.stock }))));
@@ -2610,6 +2678,126 @@ window.fillProductWithZT = async function () {
     return res;
   };
 })();
+
 </script>
-</body>
+<script>
+/* ===== Admin panel ek istatistikler ve raporlar ===== */
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const esc = s => escapeHtml(s);
+  const fmt = n => formatPrice(n);
+  const low = s => String(s || "").trim().toLocaleLowerCase("tr");
+  const num = v => Number(v || 0);
+  const doneOrders = () => (window.__ztOrders || []).filter(o => o.status === "tamamlandı");
+  const monthIdx = d => { const x = new Date(d); return x.getFullYear() * 12 + x.getMonth(); };
+  const card = (label, value, sub) => `<div class="stat-card"><div class="label">${label}</div><div class="value">${value}</div>${sub ? `<div style="font-size:12px;color:var(--ink-soft);margin-top:4px;">${sub}</div>` : ""}</div>`;
+
+  function renderExtraStats(){
+    const anchor = $("statProducts") && $("statProducts").closest(".stat-card");
+    if (!anchor) return;
+    const grid = anchor.parentNode;
+    let wrap = $("ztExtraStats");
+    if (!wrap) { wrap = document.createElement("div"); wrap.id = "ztExtraStats"; wrap.className = grid.className; wrap.style.cssText = grid.style.cssText; wrap.style.marginTop = "14px"; grid.parentNode.insertBefore(wrap, grid.nextSibling); }
+
+    const all = window.__ztOrders || [], done = doneOrders();
+    const rev = done.reduce((s,o) => s + num(o.total), 0);
+    const profit = done.reduce((s,o) => s + orderProfit(o), 0);
+    const visits = num(($("statVisits") && $("statVisits").textContent || "0").replace(/\D/g, ""));
+
+    const conv = visits > 0 ? (all.length / visits * 100) : 0;
+    const aov = done.length ? rev / done.length : 0;
+    const margin = rev > 0 ? profit / rev * 100 : 0;
+
+    const now = new Date(), cur = now.getFullYear() * 12 + now.getMonth();
+    const mRev = k => done.filter(o => monthIdx(o.created_at) === k).reduce((s,o) => s + num(o.total), 0);
+    const a = mRev(cur), b = mRev(cur - 1);
+    const trend = b > 0 ? ((a - b) / b * 100) : null;
+    const trendTxt = trend === null ? "geçen ay veri yok" : `${trend >= 0 ? "▲" : "▼"} %${Math.abs(trend).toFixed(0)} geçen aya göre`;
+
+    const dayMs = 864e5, t7 = Date.now() - 7 * dayMs, t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const today = all.filter(o => new Date(o.created_at).getTime() >= t0);
+    const week = all.filter(o => new Date(o.created_at).getTime() >= t7);
+
+    const cust = {};
+    all.forEach(o => { const k = low(o.customer_name); if (k) cust[k] = (cust[k] || 0) + 1; });
+    const custN = Object.keys(cust).length, rep = Object.values(cust).filter(n => n >= 2).length;
+
+    const stocked = products.filter(p => p.stock !== null && p.stock !== undefined && p.stock > 0);
+    const stockCost = stocked.reduce((s,p) => s + num(p.cost) * p.stock, 0);
+    const stockSale = stocked.reduce((s,p) => s + num(p.price) * p.stock, 0);
+
+    const orderedIds = new Set();
+    all.forEach(o => (o.items || []).forEach(i => orderedIds.add(String(i.id))));
+    const neverOrdered = products.filter(p => !(p.stock !== null && p.stock <= 0) && !orderedIds.has(String(p.id))).length;
+
+    wrap.innerHTML =
+      card("Dönüşüm oranı", `%${conv.toFixed(1)}`, `${all.length} sipariş / ${visits} ziyaret`) +
+      card("Ortalama sepet", fmt(aov), `${done.length} tamamlanan sipariş`) +
+      card("Kâr marjı", `%${margin.toFixed(1)}`, "kâr / ciro (tamamlanan)") +
+      card("Bu ay ciro", fmt(a), trendTxt) +
+      card("Bugün / Son 7 gün", `${today.length} / ${week.length}`, "sipariş sayısı") +
+      card("Tekrar alışveriş", custN ? `%${(rep / custN * 100).toFixed(0)}` : "—", `${rep} / ${custN} müşteri 2+ sipariş verdi`) +
+      card("Stoktaki mal (maliyet)", fmt(stockCost), `satış değeri ${fmt(stockSale)} · olası kâr ${fmt(stockSale - stockCost)}`) +
+      card("Hiç sipariş almamış ürün", String(neverOrdered), "stokta olup hiç satılmamış");
+  }
+
+  const origLoadAdminData = window.loadAdminData;
+  window.loadAdminData = async function(){
+    const r = await origLoadAdminData.apply(this, arguments);
+    try { renderExtraStats(); } catch (e) { console.warn("extra stats:", e); }
+    return r;
+  };
+
+  async function extraReports(){
+    const root = $("reportsBody"); if (!root) return;
+    const old = $("ztExtraReports"); if (old) old.remove();
+    const done = doneOrders();
+    const byId = {}; products.forEach(p => byId[String(p.id)] = p);
+
+    // kategori bazlı
+    const cat = {};
+    done.forEach(o => (o.items || []).forEach(i => {
+      const c = (byId[String(i.id)] && byId[String(i.id)].category) || "Diğer";
+      const q = num(i.qty); const x = cat[c] || (cat[c] = { rev: 0, profit: 0, qty: 0 });
+      x.rev += num(i.price) * q; x.profit += (num(i.price) - num(i.cost)) * q; x.qty += q;
+    }));
+    const catRows = Object.entries(cat).sort((a,b) => b[1].profit - a[1].profit);
+    const maxP = Math.max(1, ...catRows.map(r => Math.abs(r[1].profit)));
+
+    // müşteriler
+    const cu = {};
+    done.forEach(o => { const k = low(o.customer_name); if (!k) return; const x = cu[k] || (cu[k] = { name: o.customer_name, n: 0, sum: 0 }); x.n++; x.sum += num(o.total); });
+    const topCust = Object.values(cu).sort((a,b) => b.sum - a.sum).slice(0, 5);
+
+    // çok bakılan, hiç satılmayan
+    let viewsHtml = `<div style="color:var(--ink-soft);font-size:14px;">Henüz yeterli veri yok.</div>`;
+    try {
+      const { data: views } = await sb.from("product_views").select("product_id");
+      const vc = {}; (views || []).forEach(v => vc[v.product_id] = (vc[v.product_id] || 0) + 1);
+      const sold = {}; done.forEach(o => (o.items || []).forEach(i => sold[String(i.id)] = (sold[String(i.id)] || 0) + num(i.qty)));
+      const rows = Object.entries(vc).map(([id,c]) => ({ p: byId[String(id)], c })).filter(x => x.p && x.c >= 5 && !sold[String(x.p.id)] && !(x.p.stock !== null && x.p.stock <= 0)).sort((a,b) => b.c - a.c).slice(0, 8);
+      if (rows.length) viewsHtml = `<div style="font-size:12px;color:var(--ink-soft);margin-bottom:6px;">Çok bakılıyor ama hiç satılmadı: fiyatı, fotoğrafı veya açıklamayı gözden geçirin.</div>` + rows.map(x => `<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px;"><span>${esc(x.p.name)}</span><span style="white-space:nowrap;">${x.c} bakış · ${fmt(x.p.price)}</span></div>`).join("");
+    } catch (_) {}
+
+    const html = `<div id="ztExtraReports">
+      <div class="stat-card" style="margin:16px 0;"><div class="label">Kategoriye göre kâr</div>
+        ${catRows.length ? catRows.map(([c,x]) => `<div style="display:flex;align-items:center;gap:10px;margin:6px 0;font-size:13px;"><div style="flex:0 0 36%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(c)}</div><div style="flex:1;background:var(--bg);border-radius:6px;height:14px;"><div style="width:${Math.round(Math.abs(x.profit)/maxP*100)}%;background:${x.profit >= 0 ? "var(--accent)" : "var(--ink)"};height:100%;border-radius:6px;"></div></div><div style="flex:0 0 auto;font-weight:700;">${fmt(x.profit)} <span style="font-weight:400;color:var(--ink-soft);">(${x.qty} adet)</span></div></div>`).join("") : `<div style="color:var(--ink-soft);font-size:14px;">Henüz tamamlanmış sipariş yok.</div>`}
+      </div>
+      <div class="stat-card" style="margin-bottom:16px;"><div class="label">En çok alışveriş yapanlar</div>
+        ${topCust.length ? topCust.map((c,i) => `<div style="display:flex;justify-content:space-between;padding:6px 0;${i < topCust.length-1 ? "border-bottom:1px solid var(--line);" : ""}font-size:13px;"><span>${i+1}. ${esc(c.name)}</span><span>${c.n} sipariş · ${fmt(c.sum)}</span></div>`).join("") : `<div style="color:var(--ink-soft);font-size:14px;">Henüz veri yok.</div>`}
+      </div>
+      <div class="stat-card" style="margin-bottom:16px;"><div class="label">Çok bakılan, hiç satılmayan ürünler</div>${viewsHtml}</div>
+    </div>`;
+    root.insertAdjacentHTML("beforeend", html);
+  }
+
+  const origLoadReports = window.loadReports;
+  window.loadReports = async function(){
+    await origLoadReports.apply(this, arguments);
+    try { await extraReports(); } catch (e) { console.warn("extra reports:", e); }
+  };
+})();
+
+</script>
 </html>
