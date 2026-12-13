@@ -1245,6 +1245,7 @@ const ORDER_STATUSES = ["yeni","onaylandı","kargoda","tamamlandı","iptal"];
 
 // Siparişteki ürünün fotoğrafı: önce ürün kimliği, eski kayıtlarda ad eşleşmesi
 function orderItemImage(i){
+  if (i && i.image) return i.image; // sipariş anında kaydedilen fotoğraf (ürün silinse bile kalır)
   const list = Array.isArray(products) ? products : [];
   let p = (i.id !== undefined && i.id !== null) ? list.find(x => String(x.id) === String(i.id)) : null;
   if (!p && i.name){
