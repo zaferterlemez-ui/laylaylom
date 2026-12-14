@@ -685,10 +685,7 @@ async function voteForRequest(id){
 async function loadProducts(){
   // Ziyaretçi: maliyet sütunu olmayan "products_public" görünümü. Admin (oturum açık): tam tablo.
   const { data: { session: _sess } } = await sb.auth.getSession();
-  let { data, error } = await sb.from(_sess ? "products" : "products_public").select("*").order("created_at", { ascending:false });
-  if (error && !_sess){ // güvenlik SQL'i henüz çalıştırılmadıysa eski yola dön
-    ({ data, error } = await sb.from("products").select("*").order("created_at", { ascending:false }));
-  }
+  const { data, error } = await sb.from(_sess ? "products" : "products_public").select("*").order("created_at", { ascending:false });
   if (error){
     console.error(error);
     document.getElementById("categoryBar").innerHTML = "";
@@ -994,20 +991,8 @@ async function applyDiscountCode(){
   if (!code){ msgEl.textContent = ""; appliedDiscount = null; updateCartUI(); return; }
   const fail = (t) => { msgEl.textContent = t; msgEl.style.color = "var(--accent-dark)"; appliedDiscount = null; updateCartUI(); };
 
-  let res = null;
-  const { data, error } = await sb.rpc("check_discount", { p_code: code });
-  if (error){
-    if (error.code === "PGRST202"){ // sunucu fonksiyonu henüz kurulmamış: eski yöntem
-      const r = await sb.from("discount_codes").select("*").eq("code", code).eq("active", true).maybeSingle();
-      if (r.error || !r.data) return fail("Geçersiz indirim kodu");
-      if (r.data.max_uses !== null && r.data.used_count >= r.data.max_uses) return fail("Bu kodun kullanım limiti dolmuş");
-      res = { valid: true, percent: r.data.discount_percent };
-    } else {
-      return fail("İndirim kodu şu an kontrol edilemedi");
-    }
-  } else {
-    res = data;
-  }
+  const { data: res, error } = await sb.rpc("check_discount", { p_code: code });
+  if (error) return fail("İndirim kodu şu an kontrol edilemedi");
   if (!res || !res.valid) return fail(res && res.reason === "limit" ? "Bu kodun kullanım limiti dolmuş" : "Geçersiz indirim kodu");
   appliedDiscount = { code, discount_percent: Number(res.percent) };
   msgEl.textContent = `✓ %${appliedDiscount.discount_percent} indirim uygulandı`;
@@ -1025,19 +1010,6 @@ function closeCart(){
 }
 
 // ===== ORDER -> SUPABASE + WHATSAPP =====
-// Sunucu fonksiyonu kurulmamışsa kullanılan eski yol (SQL çalıştırılınca devre dışı kalır)
-async function legacyCreateOrder(name){
-  const subtotal = cart.reduce((s,c)=>s+c.price*c.qty,0);
-  const pct = appliedDiscount ? appliedDiscount.discount_percent : 0;
-  const total = subtotal * (1 - pct/100);
-  const { error } = await sb.from("orders").insert({
-    items: cart.map(c => ({ id:c.id, name:c.name, price:c.price, cost:0, qty:c.qty })),
-    total, customer_name: name, status: "yeni"
-  });
-  if (error){ console.error(error); showToast("Sipariş kaydedilemedi, tekrar deneyin"); return null; }
-  return { subtotal, discount_percent: pct, total, items: cart.map(c => ({ name:c.name, price:c.price, qty:c.qty })) };
-}
-
 async function sendOrder(){
   if (!cart.length) return;
   const name = document.getElementById("custName").value.trim();
@@ -1054,10 +1026,7 @@ async function sendOrder(){
     });
     if (error){
       const m = String(error.message || "");
-      if (error.code === "PGRST202"){
-        order = await legacyCreateOrder(name);
-        if (!order) return;
-      } else if (m.includes("stok_yetersiz")){
+      if (m.includes("stok_yetersiz")){
         showToast(`"${error.details || "Bir ürün"}" için yeterli stok yok, sepetiniz güncelleniyor`);
         await loadProducts(); return;
       } else if (m.includes("urun_yok")){
@@ -1314,42 +1283,17 @@ function renderAdminOrders(orders){
 }
 
 async function updateOrderStatus(id, status){
-  const { data: order, error: fetchErr } = await sb.from("orders").select("items,stock_deducted").eq("id", id).single();
-  if (fetchErr){ showToast("Hata: " + fetchErr.message); return; }
-
-  const updates = { status };
-
-  if (status === "tamamlandı" && !order.stock_deducted){
-    for (const item of (order.items || [])){
-      const p = products.find(x => x.id === item.id);
-      if (p){
-        const updatesForProduct = { sold_count: (p.sold_count || 0) + item.qty };
-        if (p.stock !== null && p.stock !== undefined){
-          updatesForProduct.stock = Math.max(0, p.stock - item.qty);
-        }
-        await sb.from("products").update(updatesForProduct).eq("id", item.id);
-      }
-    }
-    updates.stock_deducted = true;
+  // Durum + stok güncellemesi sunucuda tek, kilitli işlemde yapılır (çift tıklama / iki admin güvenli)
+  const { error } = await sb.rpc("set_order_status", { p_order_id: String(id), p_status: status });
+  if (error){
+    const m = String(error.message || "");
+    if (error.code === "PGRST202") showToast("Önce stok_sunucu.sql dosyasını Supabase'de çalıştırın");
+    else if (m.includes("yetkisiz")) showToast("Bu işlem için admin girişi gerekli");
+    else showToast("Güncellenemedi: " + m.slice(0, 90));
+    loadAdminData(); // listede seçili durum eski haline dönsün
+    return;
   }
-
-  if (status === "iptal" && order.stock_deducted){
-    for (const item of (order.items || [])){
-      const p = products.find(x => x.id === item.id);
-      if (p){
-        const updatesForProduct = { sold_count: Math.max(0, (p.sold_count || 0) - item.qty) };
-        if (p.stock !== null && p.stock !== undefined){
-          updatesForProduct.stock = p.stock + item.qty;
-        }
-        await sb.from("products").update(updatesForProduct).eq("id", item.id);
-      }
-    }
-    updates.stock_deducted = false;
-  }
-
-  const { error } = await sb.from("orders").update(updates).eq("id", id);
-  if (error){ showToast("Güncellenemedi: " + error.message); return; }
-  showToast(status === "tamamlandı" ? "Sipariş tamamlandı, stok güncellendi" : "Sipariş durumu güncellendi");
+  showToast(status === "tamamlandı" ? "Sipariş tamamlandı, stok güncellendi" : status === "iptal" ? "Sipariş iptal edildi" : "Sipariş durumu güncellendi");
   loadAdminData();
 }
 
