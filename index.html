@@ -1425,14 +1425,14 @@ async function addProduct(){
   const cost = parseFloat(document.getElementById("pCost").value) || 0;
   const stock = parseInt(document.getElementById("pStock").value) || 0;
   const category = document.getElementById("pCategory").value.trim();
-  const imageFiles = Array.from(document.getElementById("pImageFile").files || []);
+  const imageFiles = [...pendingImageFiles];
   const description = document.getElementById("pDesc").value.trim();
 
   if (!name || isNaN(price)){ showToast("Ürün adı ve fiyat zorunlu"); return; }
 
   let newUrls = [];
   if (imageFiles.length){
-    showToast("Fotoğraflar yükleniyor…");
+    pendingImageFiles = []; showToast("Fotoğraflar yükleniyor…");
     try{
       for (const f of imageFiles){
         newUrls.push(await uploadProductImage(f));
