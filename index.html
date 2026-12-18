@@ -633,9 +633,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   await loadProducts();
   updateCartUI();
   loadPublicRequests();
-  sb.from("page_views").insert({}).then(()=>{}).catch(()=>{});
   const { data: { session } } = await sb.auth.getSession();
-  if (session) showAdmin();
+  if (session) {
+    showAdmin();
+  } else {
+    sb.from("page_views").insert({}).then(()=>{}).catch(()=>{});
+  }
 });
 
 function getVoterId(){
