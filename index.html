@@ -1388,6 +1388,7 @@ async function uploadProductImage(originalFile){
 }
 
 function editProduct(id){
+  pendingImageFiles = [];
   const p = products.find(x => x.id === id);
   if (!p) return;
   editingProductId = id;
@@ -1408,6 +1409,7 @@ function editProduct(id){
 
 function cancelEdit(){
   editingProductId = null;
+  pendingImageFiles = [];
   currentEditImages = [];
   ["pName","pPrice","pCost","pStock","pDesc"].forEach(id => document.getElementById(id).value = "");
   document.getElementById("pImageFile").value = "";
