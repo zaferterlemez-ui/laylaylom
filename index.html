@@ -1313,25 +1313,28 @@ async function deleteProduct(id){
   loadAdminData();
 }
 
+let pendingImageFiles = [];
+
 function previewImage(event){
-  const files = Array.from(event.target.files || []);
-  const list = document.getElementById("pImagePreviewList");
-  list.innerHTML = files.map(f => `<img src="${URL.createObjectURL(f)}" style="width:70px;height:70px;object-fit:cover;border-radius:8px;">`).join("");
+  const newFiles = Array.from(event.target.files || []);
+  pendingImageFiles = [...pendingImageFiles, ...newFiles];
+  renderPendingImages();
+  event.target.value = "";
 }
 
-function renderExistingImages(){
-  const list = document.getElementById("existingImagesList");
-  list.innerHTML = currentEditImages.map((url,i) => `
+function renderPendingImages(){
+  const list = document.getElementById("pImagePreviewList");
+  list.innerHTML = pendingImageFiles.map((f, i) => `
     <div style="position:relative;">
-      <img src="${url}" style="width:70px;height:70px;object-fit:cover;border-radius:8px;">
-      <button type="button" onclick="removeExistingImage(${i})" style="position:absolute;top:-6px;right:-6px;background:var(--accent);color:#fff;width:20px;height:20px;border-radius:50%;font-size:12px;display:flex;align-items:center;justify-content:center;">✕</button>
+      <img src="${URL.createObjectURL(f)}" style="width:70px;height:70px;object-fit:cover;border-radius:8px;">
+      <button type="button" onclick="removePendingImage(${i})" style="position:absolute;top:-6px;right:-6px;background:var(--accent);color:#fff;width:20px;height:20px;border-radius:50%;font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;">✕</button>
     </div>
   `).join("");
 }
 
-function removeExistingImage(idx){
-  currentEditImages.splice(idx, 1);
-  renderExistingImages();
+function removePendingImage(idx){
+  pendingImageFiles.splice(idx, 1);
+  renderPendingImages();
 }
 
 async function compressImage(file, maxDim = 1200, quality = 0.8){
