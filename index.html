@@ -427,7 +427,7 @@
     </div>
 
     <div class="stat-card" style="margin-bottom:24px;">
-      <div class="label" style="margin-bottom:10px;">En Çok İncelenen Ürünler (son 30 gün)</div>
+      <div class="label" style="margin-bottom:10px;">En Çok İncelenen Ürünler</div>
       <div id="topViewedList" style="font-size:14px;color:var(--ink-soft);">Yükleniyor…</div>
     </div>
 
@@ -633,12 +633,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   await loadProducts();
   updateCartUI();
   loadPublicRequests();
+  sb.from("page_views").insert({}).then(()=>{}).catch(()=>{});
   const { data: { session } } = await sb.auth.getSession();
-  if (session) {
-    showAdmin();
-  } else {
-    sb.from("page_views").insert({}).then(()=>{}).catch(()=>{});
-  }
+  if (session) showAdmin();
 });
 
 function getVoterId(){
@@ -885,9 +882,7 @@ function changeCardImage(event, id, delta){
 function openProductDetail(id){
   const p = products.find(x => x.id === id);
   if (!p) return;
-  sb.auth.getSession().then(({ data: { session } }) => {
-  if (!session) sb.from("product_views").insert({ product_id: id }).then(()=>{}).catch(()=>{});
-});
+  sb.from("product_views").insert({ product_id: id }).then(()=>{}).catch(()=>{});
   const gallery = (Array.isArray(p.images) && p.images.length) ? p.images : (p.image_url ? [p.image_url] : []);
   const fallback = 'https://picsum.photos/seed/'+p.id+'/600/600';
   document.getElementById("detailImg").src = gallery[0] || fallback;
@@ -1175,17 +1170,14 @@ async function loadAdminData(){
   const visitsEl = document.getElementById("statVisits");
   if (visitsEl) visitsEl.textContent = visitCount ?? 0;
 
-const otuzGunOnce = new Date(Date.now() - 30 * 86400000).toISOString();
-const { data: views } = await sb.from("product_views")
-  .select("product_id")
-  .gte("created_at", otuzGunOnce);
-const viewCounts = {};
-(views||[]).forEach(v => { viewCounts[v.product_id] = (viewCounts[v.product_id]||0) + 1; });
-const topViewed = Object.entries(viewCounts)
-  .map(([id,count]) => ({ product: products.find(p=>p.id===id), count }))
-  .filter(x => x.product)
-  .sort((a,b) => b.count - a.count)
-  .slice(0,5);
+  const { data: views } = await sb.from("product_views").select("product_id");
+  const viewCounts = {};
+  (views||[]).forEach(v => { viewCounts[v.product_id] = (viewCounts[v.product_id]||0) + 1; });
+  const topViewed = Object.entries(viewCounts)
+    .map(([id,count]) => ({ product: products.find(p=>p.id===id), count }))
+    .filter(x => x.product)
+    .sort((a,b) => b.count - a.count)
+    .slice(0,5);
   const topViewedEl = document.getElementById("topViewedList");
   if (topViewedEl){
     topViewedEl.innerHTML = topViewed.length
@@ -1321,21 +1313,24 @@ async function deleteProduct(id){
   loadAdminData();
 }
 
+// Seçilen (henüz yüklenmemiş) fotoğraflar: yüklemeden önce tek tek çıkarılabilir
 let pendingImageFiles = [];
+let pendingImageUrls = [];
 
 function previewImage(event){
   const newFiles = Array.from(event.target.files || []);
   pendingImageFiles = [...pendingImageFiles, ...newFiles];
   renderPendingImages();
-  event.target.value = "";
+  event.target.value = ""; // aynı dosya tekrar seçilebilsin
 }
 
 function renderPendingImages(){
-  const list = document.getElementById("pImagePreviewList");
-  list.innerHTML = pendingImageFiles.map((f, i) => `
+  pendingImageUrls.forEach(u => URL.revokeObjectURL(u));
+  pendingImageUrls = pendingImageFiles.map(f => URL.createObjectURL(f));
+  document.getElementById("pImagePreviewList").innerHTML = pendingImageFiles.map((f, i) => `
     <div style="position:relative;">
-      <img src="${URL.createObjectURL(f)}" style="width:70px;height:70px;object-fit:cover;border-radius:8px;">
-      <button type="button" onclick="removePendingImage(${i})" style="position:absolute;top:-6px;right:-6px;background:var(--accent);color:#fff;width:20px;height:20px;border-radius:50%;font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;">✕</button>
+      <img src="${pendingImageUrls[i]}" style="width:70px;height:70px;object-fit:cover;border-radius:8px;">
+      <button type="button" aria-label="Fotoğrafı çıkar" onclick="removePendingImage(${i})" style="position:absolute;top:-6px;right:-6px;background:var(--accent);color:#fff;width:20px;height:20px;border-radius:50%;font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;">✕</button>
     </div>
   `).join("");
 }
@@ -1343,6 +1338,26 @@ function renderPendingImages(){
 function removePendingImage(idx){
   pendingImageFiles.splice(idx, 1);
   renderPendingImages();
+}
+
+function clearPendingImages(){
+  pendingImageFiles = [];
+  renderPendingImages();
+}
+
+function renderExistingImages(){
+  const list = document.getElementById("existingImagesList");
+  list.innerHTML = currentEditImages.map((url,i) => `
+    <div style="position:relative;">
+      <img src="${url}" style="width:70px;height:70px;object-fit:cover;border-radius:8px;">
+      <button type="button" onclick="removeExistingImage(${i})" style="position:absolute;top:-6px;right:-6px;background:var(--accent);color:#fff;width:20px;height:20px;border-radius:50%;font-size:12px;display:flex;align-items:center;justify-content:center;">✕</button>
+    </div>
+  `).join("");
+}
+
+function removeExistingImage(idx){
+  currentEditImages.splice(idx, 1);
+  renderExistingImages();
 }
 
 async function compressImage(file, maxDim = 1200, quality = 0.8){
@@ -1396,7 +1411,7 @@ async function uploadProductImage(originalFile){
 }
 
 function editProduct(id){
-  pendingImageFiles = [];
+  clearPendingImages();
   const p = products.find(x => x.id === id);
   if (!p) return;
   editingProductId = id;
@@ -1417,11 +1432,10 @@ function editProduct(id){
 
 function cancelEdit(){
   editingProductId = null;
-  pendingImageFiles = [];
   currentEditImages = [];
   ["pName","pPrice","pCost","pStock","pDesc"].forEach(id => document.getElementById(id).value = "");
   document.getElementById("pImageFile").value = "";
-  document.getElementById("pImagePreviewList").innerHTML = "";
+  clearPendingImages();
   document.getElementById("existingImagesList").innerHTML = "";
   document.getElementById("pCategory").selectedIndex = 0;
   document.getElementById("productFormTitle").textContent = "Yeni Ürün";
@@ -1442,7 +1456,7 @@ async function addProduct(){
 
   let newUrls = [];
   if (imageFiles.length){
-    pendingImageFiles = []; showToast("Fotoğraflar yükleniyor…");
+    showToast("Fotoğraflar yükleniyor…");
     try{
       for (const f of imageFiles){
         newUrls.push(await uploadProductImage(f));
@@ -2052,7 +2066,8 @@ window.fillProductWithZT = async function () {
   const fi = document.getElementById("pImageFile");
 
   const raw = n.value.trim();
-  const hasF = fi.files && fi.files.length > 0;
+  const photo = pendingImageFiles[0] || (fi.files && fi.files[0]) || null;
+  const hasF = !!photo;
   if (!raw && !hasF) {
     showToast("Önce ürün adı yazın veya fotoğraf seçin!");
     return;
@@ -2082,7 +2097,7 @@ window.fillProductWithZT = async function () {
           };
           img.src = e.target.result;
         };
-        r.readAsDataURL(fi.files[0]);
+        r.readAsDataURL(photo);
       });
     }
 
