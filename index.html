@@ -427,7 +427,7 @@
     </div>
 
     <div class="stat-card" style="margin-bottom:24px;">
-      <div class="label" style="margin-bottom:10px;">En Çok İncelenen Ürünler</div>
+      <div class="label" style="margin-bottom:10px;">En Çok İncelenen Ürünler (son 30 gün)</div>
       <div id="topViewedList" style="font-size:14px;color:var(--ink-soft);">Yükleniyor…</div>
     </div>
 
@@ -633,9 +633,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   await loadProducts();
   updateCartUI();
   loadPublicRequests();
-  sb.from("page_views").insert({}).then(()=>{}).catch(()=>{});
   const { data: { session } } = await sb.auth.getSession();
-  if (session) showAdmin();
+  if (session) {
+    showAdmin();
+  } else {
+    sb.from("page_views").insert({}).then(()=>{}).catch(()=>{});
+  }
 });
 
 function getVoterId(){
@@ -882,7 +885,9 @@ function changeCardImage(event, id, delta){
 function openProductDetail(id){
   const p = products.find(x => x.id === id);
   if (!p) return;
-  sb.from("product_views").insert({ product_id: id }).then(()=>{}).catch(()=>{});
+  sb.auth.getSession().then(({ data: { session } }) => {
+    if (!session) sb.from("product_views").insert({ product_id: id }).then(()=>{}).catch(()=>{});
+  });
   const gallery = (Array.isArray(p.images) && p.images.length) ? p.images : (p.image_url ? [p.image_url] : []);
   const fallback = 'https://picsum.photos/seed/'+p.id+'/600/600';
   document.getElementById("detailImg").src = gallery[0] || fallback;
@@ -1170,7 +1175,8 @@ async function loadAdminData(){
   const visitsEl = document.getElementById("statVisits");
   if (visitsEl) visitsEl.textContent = visitCount ?? 0;
 
-  const { data: views } = await sb.from("product_views").select("product_id");
+  const otuzGunOnce = new Date(Date.now() - 30 * 86400000).toISOString();
+  const { data: views } = await sb.from("product_views").select("product_id").gte("created_at", otuzGunOnce);
   const viewCounts = {};
   (views||[]).forEach(v => { viewCounts[v.product_id] = (viewCounts[v.product_id]||0) + 1; });
   const topViewed = Object.entries(viewCounts)
