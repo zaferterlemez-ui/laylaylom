@@ -437,7 +437,7 @@
       <button class="admin-tab" data-tab="addProduct" onclick="if(document.getElementById('tab-addProduct').style.display!=='block'){cancelEdit();} switchTab('addProduct')">+ Ürün Ekle</button>
       <button class="admin-tab" data-tab="discounts" onclick="switchTab('discounts')">İndirim Kodları</button>
       <button class="admin-tab" data-tab="requests" onclick="switchTab('requests')">Ürün İstekleri</button>
-      <button class="admin-tab" data-tab="qr" onclick="switchTab('qr')">QR Kod</button>
+      <button class="admin-tab" data-tab="qr" onclick="switchTab('qr')">QR Kod</button> <button class="admin-tab" data-tab="stock" onclick="switchTab('stock')">📦 Toplu Stok</button>
       <button class="admin-tab" data-tab="reports" onclick="switchTab('reports')">📊 Raporlar</button>
     </div>
 
@@ -545,6 +545,39 @@
         <a id="qrDownloadLink" class="btn-primary" style="display:block;text-decoration:none;" download="ztconsept-qr.png">İndir</a>
       </div>
     </div>
+    <div id="tab-stock" style="display:none;">
+  <div class="stat-card" style="margin-bottom:20px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+      <div>
+        <div style="font-weight:700;font-size:16px;">Toplu Stok Girişi</div>
+        <div style="font-size:12px;color:var(--ink-soft);">Toptan alımda ürünleri tek ekrandan ekleyin. Maliyet ağırlıklı ortalama ile güncellenir; satış fiyatı da güncellenir.</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input class="field" id="seSupplier" placeholder="Tedarikçi (opsiyonel)" style="margin:0;max-width:200px;">
+        <input class="field" id="seDate" type="date" style="margin:0;max-width:160px;">
+      </div>
+    </div>
+    <div id="seRows"></div>
+    <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
+      <button class="small-btn" onclick="addStockRow()">+ Satır Ekle</button>
+    </div>
+    <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line);">
+      <div id="seSummary" style="font-size:14px;color:var(--ink-soft);margin-bottom:10px;">Toplam: 0 adet · Alış: ₺0,00 · Satış: ₺0,00 · Beklenen kâr: ₺0,00</div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button class="btn-primary" id="seSaveBtn" style="width:auto;padding:12px 24px;" onclick="saveStockEntries()">💾 Stok Girişini Kaydet</button>
+      </div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div style="font-weight:700;margin-bottom:10px;">Son Stok Girişleri</div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>Tarih</th><th>Ürün</th><th>Adet</th><th>Alış</th><th>Satış</th><th>Birim Kâr</th><th>Tedarikçi</th><th>Toplam Alış</th><th>Beklenen Kâr</th></tr></thead>
+        <tbody id="seHistoryBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
 
     <div id="tab-reports" style="display:none;">
       <div id="reportsBody" style="color:var(--ink-soft);">Yükleniyor…</div>
