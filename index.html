@@ -546,12 +546,29 @@
       </div>
     </div>
    <div id="tab-stock" style="display:none;">
-  <div class="stat-card" style="padding:20px;">
-    <h3>Toplu Stok Girişi</h3>
-    <div id="seRows"></div>
-    <button class="small-btn" onclick="addStockRow()" style="margin-top:10px;">+ Satır Ekle</button>
-    <div id="seSummary" style="margin-top:10px;">Toplam: 0 adet</div>
-    <button class="btn-primary" onclick="saveStockEntries()" style="margin-top:10px;">Kaydet</button>
+  <div class="stat-card" style="padding:20px;margin-bottom:16px;">
+    <h3 style="margin:0 0 4px;">Toplu Stok Girişi</h3>
+    <p class="sub" style="margin:0 0 14px;">Aldığınız ürünleri adet ve alış fiyatıyla girin. Stok artar, ürünün maliyeti <b>ağırlıklı ortalama</b> ile güncellenir. Satış fiyatını boş bırakırsanız mevcut fiyat değişmez.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+      <div><div style="font-size:11px;color:var(--ink-soft);margin-bottom:3px;">Alış tarihi</div><input type="date" class="field" id="seDate" style="margin:0;max-width:190px;"></div>
+      <div style="flex:1;min-width:200px;"><div style="font-size:11px;color:var(--ink-soft);margin-bottom:3px;">Tedarikçi / not (isteğe bağlı)</div><input class="field" id="seSupplier" maxlength="120" placeholder="Örn: Hepsiburada, toptancı adı…" style="margin:0;"></div>
+    </div>
+    <div style="overflow-x:auto;">
+      <div style="min-width:680px;font-size:11px;color:var(--ink-soft);margin-bottom:6px;display:grid;grid-template-columns:minmax(200px,2fr) 80px 110px 110px 100px 40px;gap:8px;"><span>Ürün</span><span>Adet</span><span>Alış ₺ / adet</span><span>Satış ₺</span><span style="text-align:right;">Beklenen kâr</span><span></span></div>
+      <div id="seRows"></div>
+    </div>
+    <button type="button" class="small-btn" onclick="addStockRow()" style="margin-top:6px;">+ Satır Ekle</button>
+    <div id="seSummary" style="margin:12px 0;font-size:13px;color:var(--ink-soft);">Toplam: 0 adet</div>
+    <button type="button" class="btn-primary" id="seSaveBtn" onclick="saveStockEntries()">💾 Stok Girişini Kaydet</button>
+  </div>
+  <div class="stat-card">
+    <h3 style="margin:0 0 10px;">Son stok girişleri</h3>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>Tarih</th><th>Ürün</th><th>Adet</th><th>Alış</th><th>Satış</th><th>Birim kâr</th><th>Tedarikçi</th><th>Toplam alış</th><th>Beklenen kâr</th></tr></thead>
+        <tbody id="seHistoryBody"><tr><td colspan="9">Yükleniyor…</td></tr></tbody>
+      </table>
+    </div>
   </div>
 </div>
 
@@ -1855,126 +1872,138 @@ function showToast(msg){
   t.classList.add("show");
   setTimeout(()=>t.classList.remove("show"), 2500);
 }
-  // ===== TOPLU STOK GİRİŞİ =====
+
+// ===== TOPLU STOK GİRİŞİ =====
 let seRowSeq = 0;
+const seLocalToday = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
-function addStockRow(productId = "", qty = "", cost = "", sale = "") {
+function openStockTab(){
+  document.getElementById("seRows").innerHTML = "";
+  document.getElementById("seDate").value = seLocalToday();
+  addStockRow();
+  seLoadHistory();
+}
+
+function addStockRow(){
   seRowSeq++;
-  const id = "seRow_" + seRowSeq;
-  const options = products.map(p =>
-    `<option value="${p.id}" data-price="${p.price || 0}" ${String(p.id)===String(productId)?"selected":""}>${escapeHtml(p.name)} (stok: ${p.stock ?? 0}, maliyet: ${formatPrice(p.cost)}, satış: ${formatPrice(p.price)})</option>`
-  ).join("");
+  const sorted = [...products].sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "tr"));
+  const options = sorted.map(p => `<option value="${escapeHtml(String(p.id))}">${escapeHtml(p.name)} (stok: ${p.stock ?? "-"} · maliyet: ${formatPrice(p.cost)} · satış: ${formatPrice(p.price)})</option>`).join("");
   const row = document.createElement("div");
-  row.id = id;
   row.className = "se-row";
-  row.style.cssText = "display:grid;grid-template-columns:2fr 70px 100px 100px 90px 40px;gap:8px;align-items:center;margin-bottom:8px;";
+  row.style.cssText = "display:grid;grid-template-columns:minmax(200px,2fr) 80px 110px 110px 100px 40px;gap:8px;align-items:center;margin-bottom:8px;min-width:680px;";
   row.innerHTML = `
-    <select class="field se-product" style="margin:0;" onchange="seProductChanged(this)">
-      <option value="">— Ürün seç —</option>${options}
-    </select>
-    <input class="field se-qty" type="number" min="1" placeholder="Adet" value="${qty}" style="margin:0;" oninput="seUpdateSummary()">
-    <input class="field se-cost" type="number" min="0" step="0.01" placeholder="Birim alış ₺" value="${cost}" style="margin:0;" oninput="seUpdateSummary()">
-    <input class="field se-sale" type="number" min="0" step="0.01" placeholder="Satış fiyatı ₺" value="${sale}" style="margin:0;" oninput="seUpdateSummary()">
+    <select class="field se-product" style="margin:0;" onchange="seProductChanged(this)"><option value="">— Ürün seç —</option>${options}</select>
+    <input class="field se-qty" type="number" min="1" step="1" placeholder="Adet" style="margin:0;" oninput="seUpdateSummary()">
+    <input class="field se-cost" type="number" min="0" step="0.01" placeholder="Alış ₺" style="margin:0;" oninput="seUpdateSummary()">
+    <input class="field se-sale" type="number" min="0" step="0.01" placeholder="Satış ₺" style="margin:0;" oninput="seUpdateSummary()">
     <div class="se-profit" style="font-size:12px;text-align:right;color:var(--ink-soft);">—</div>
-    <button class="small-btn danger" onclick="document.getElementById('${id}').remove();seUpdateSummary();">✕</button>
-  `;
+    <button type="button" class="small-btn danger" aria-label="Satırı sil" onclick="this.closest('.se-row').remove();seUpdateSummary();">✕</button>`;
   document.getElementById("seRows").appendChild(row);
-  if (productId) seProductChanged(row.querySelector(".se-product"));
   seUpdateSummary();
 }
 
-function seProductChanged(sel) {
+function seProductChanged(sel){
   const row = sel.closest(".se-row");
-  const opt = sel.options[sel.selectedIndex];
-  const saleInput = row.querySelector(".se-sale");
-  if (opt && opt.value && !saleInput.value) {
-    const p = products.find(x => String(x.id) === String(opt.value));
-    if (p && p.price) saleInput.value = p.price;
-  }
+  const p = products.find(x => String(x.id) === String(sel.value));
+  const sale = row.querySelector(".se-sale");
+  if (p && p.price && !sale.value) sale.value = p.price;
   seUpdateSummary();
 }
 
-function seUpdateSummary() {
-  let totalQty = 0, totalCost = 0, totalSale = 0;
+function seUpdateSummary(){
+  let totalQty = 0, totalCost = 0, totalProfit = 0;
   document.querySelectorAll(".se-row").forEach(r => {
+    const p = products.find(x => String(x.id) === String(r.querySelector(".se-product")?.value));
     const qty = parseInt(r.querySelector(".se-qty")?.value) || 0;
-    const cost = parseFloat(r.querySelector(".se-cost")?.value) || 0;
-    const sale = parseFloat(r.querySelector(".se-sale")?.value) || 0;
-    const profit = qty * (sale - cost);
+    const cost = parseFloat(r.querySelector(".se-cost")?.value);
+    const saleIn = parseFloat(r.querySelector(".se-sale")?.value);
+    const sale = saleIn > 0 ? saleIn : (p ? Number(p.price || 0) : 0);
     const profitEl = r.querySelector(".se-profit");
-    if (profitEl) {
-      profitEl.textContent = qty > 0 && sale > 0 ? formatPrice(profit) : "—";
+    if (qty > 0 && !isNaN(cost) && sale > 0){
+      const profit = qty * (sale - cost);
+      profitEl.textContent = formatPrice(profit);
       profitEl.style.color = profit >= 0 ? "#2a8a4a" : "var(--accent-dark)";
+      totalProfit += profit;
+    } else {
+      profitEl.textContent = "—";
+      profitEl.style.color = "var(--ink-soft)";
     }
-    if (qty > 0) {
-      totalQty += qty;
-      totalCost += qty * cost;
-      totalSale += qty * sale;
-    }
+    if (qty > 0){ totalQty += qty; if (!isNaN(cost)) totalCost += qty * cost; }
   });
   const el = document.getElementById("seSummary");
-  if (el) el.textContent = `Toplam: ${totalQty} adet · Alış: ${formatPrice(totalCost)} · Satış: ${formatPrice(totalSale)} · Beklenen kâr: ${formatPrice(totalSale - totalCost)}`;
+  if (el) el.textContent = `Toplam: ${totalQty} adet · Alış: ${formatPrice(totalCost)} · Beklenen kâr: ${formatPrice(totalProfit)}`;
 }
 
-async function saveStockEntries() {
+async function saveStockEntries(){
   const rows = Array.from(document.querySelectorAll(".se-row"));
   const items = [];
-  for (const r of rows) {
-    const pid = r.querySelector(".se-product")?.value;
-    const qty = parseInt(r.querySelector(".se-qty")?.value);
-    const cost = parseFloat(r.querySelector(".se-cost")?.value);
-    const sale = parseFloat(r.querySelector(".se-sale")?.value);
-    if (!pid || !qty || qty <= 0 || isNaN(cost) || cost < 0 || isNaN(sale) || sale < 0) continue;
+  for (let i = 0; i < rows.length; i++){
+    const r = rows[i];
+    const pid = r.querySelector(".se-product").value;
+    const qRaw = r.querySelector(".se-qty").value.trim();
+    const cRaw = r.querySelector(".se-cost").value.trim();
+    const sRaw = r.querySelector(".se-sale").value.trim();
+    if (!pid && !qRaw && !cRaw) continue; // tamamen boş satır
+    const n = i + 1;
+    const qty = parseInt(qRaw), cost = parseFloat(cRaw), sale = sRaw === "" ? null : parseFloat(sRaw);
+    if (!pid){ showToast(`${n}. satır: ürün seçin`); return; }
+    if (!qty || qty < 1){ showToast(`${n}. satır: adet en az 1 olmalı`); return; }
+    if (isNaN(cost) || cost < 0){ showToast(`${n}. satır: alış fiyatını girin`); return; }
+    if (sale !== null && (isNaN(sale) || sale < 0)){ showToast(`${n}. satır: satış fiyatı geçersiz`); return; }
     items.push({ product_id: pid, quantity: qty, unit_cost: cost, sale_price: sale });
   }
-  if (!items.length) { showToast("En az bir geçerli satır ekleyin"); return; }
-  const supplier = document.getElementById("seSupplier")?.value.trim() || null;
-  const entryDate = document.getElementById("seDate")?.value || null;
+  if (!items.length){ showToast("En az bir ürün satırı doldurun"); return; }
+
+  const supplier = document.getElementById("seSupplier").value.trim() || null;
+  const entryDate = document.getElementById("seDate").value || null;
   const btn = document.getElementById("seSaveBtn");
   btn.disabled = true; btn.textContent = "Kaydediliyor…";
   try {
-    const { data, error } = await sb.rpc("bulk_stock_entry", {
-      p_items: items, p_supplier: supplier, p_entry_date: entryDate
-    });
-    if (error) {
+    const { data, error } = await sb.rpc("bulk_stock_entry", { p_items: items, p_supplier: supplier, p_entry_date: entryDate });
+    if (error){
       const m = String(error.message || "");
-      if (m.includes("yetkisiz")) showToast("Bu işlem için admin girişi gerekli");
-      else if (m.includes("urun_yok")) showToast("Ürün bulunamadı: " + m);
-      else if (m.includes("bos_liste")) showToast("En az bir satır gerekli");
+      if (error.code === "PGRST202") showToast("Önce stok_giris.sql dosyasını Supabase'de çalıştırın");
+      else if (m.includes("yetkisiz")) showToast("Bu işlem için admin girişi gerekli");
+      else if (m.includes("urun_yok")) showToast("Seçilen ürün bulunamadı, sayfayı yenileyin");
+      else if (m.includes("gecersiz_tarih")) showToast("Alış tarihi ileri bir tarih olamaz");
+      else if (m.includes("gecersiz_satir")) showToast("Bir satırdaki adet veya fiyat geçersiz");
       else showToast("Kaydedilemedi: " + m.slice(0, 90));
       return;
     }
     showToast(`✅ ${data.items} kalem, ${data.total_qty} adet stok eklendi · Beklenen kâr ${formatPrice(data.expected_profit)}`);
     document.getElementById("seRows").innerHTML = "";
     document.getElementById("seSupplier").value = "";
-    seUpdateSummary();
+    addStockRow();
     await loadAdminData();
     await seLoadHistory();
-  } catch (e) { showToast("Hata: " + (e.message || e)); }
-  finally { btn.disabled = false; btn.textContent = "💾 Stok Girişini Kaydet"; }
+  } catch (e) {
+    showToast("Hata: " + (e.message || e));
+  } finally {
+    btn.disabled = false; btn.textContent = "💾 Stok Girişini Kaydet";
+  }
 }
 
-async function seLoadHistory() {
+async function seLoadHistory(){
   const body = document.getElementById("seHistoryBody");
   if (!body) return;
-  const { data, error } = await sb.from("stock_entries").select("*").order("created_at", { ascending: false }).limit(50);
-  if (error) { body.innerHTML = `<tr><td colspan="9">Yüklenemedi</td></tr>`; return; }
-  body.innerHTML = (data||[]).map(e => {
-    const unitProfit = Number(e.sale_price||0) - Number(e.unit_cost||0);
-    const totalProfit = unitProfit * Number(e.quantity||0);
-    return `
-    <tr>
-      <td>${e.entry_date ? new Date(e.entry_date).toLocaleDateString("tr-TR") : "-"}</td>
+  const { data, error } = await sb.from("stock_entries").select("*").order("entry_date", { ascending: false }).order("created_at", { ascending: false }).limit(100);
+  if (error){ body.innerHTML = `<tr><td colspan="9">Geçmiş yüklenemedi. stok_giris.sql çalıştırıldı mı?</td></tr>`; return; }
+  body.innerHTML = (data || []).map(e => {
+    const qty = Number(e.quantity || 0), cost = Number(e.unit_cost || 0);
+    const hasSale = e.sale_price !== null && e.sale_price !== undefined;
+    const unitProfit = hasSale ? Number(e.sale_price) - cost : null;
+    const date = e.entry_date ? new Date(e.entry_date + "T00:00:00").toLocaleDateString("tr-TR") : "-";
+    return `<tr>
+      <td>${date}</td>
       <td>${escapeHtml(e.product_name)}</td>
-      <td>${e.quantity}</td>
-      <td>${formatPrice(e.unit_cost)}</td>
-      <td>${formatPrice(e.sale_price)}</td>
-      <td style="color:${unitProfit>=0?'#2a8a4a':'var(--accent-dark)'};font-weight:700;">${formatPrice(unitProfit)}</td>
+      <td>${qty}</td>
+      <td>${formatPrice(cost)}</td>
+      <td>${hasSale ? formatPrice(e.sale_price) : "—"}</td>
+      <td style="font-weight:700;color:${unitProfit === null ? "var(--ink-soft)" : unitProfit >= 0 ? "#2a8a4a" : "var(--accent-dark)"};">${unitProfit === null ? "—" : formatPrice(unitProfit)}</td>
       <td>${escapeHtml(e.supplier || "-")}</td>
-      <td>${formatPrice(e.quantity * e.unit_cost)}</td>
-      <td style="color:${totalProfit>=0?'#2a8a4a':'var(--accent-dark)'};font-weight:700;">${formatPrice(totalProfit)}</td>
-    </tr>
-  `;
+      <td>${formatPrice(qty * cost)}</td>
+      <td style="font-weight:700;color:${unitProfit === null ? "var(--ink-soft)" : unitProfit * qty >= 0 ? "#2a8a4a" : "var(--accent-dark)"};">${unitProfit === null ? "—" : formatPrice(unitProfit * qty)}</td>
+    </tr>`;
   }).join("") || `<tr><td colspan="9">Henüz stok girişi yok</td></tr>`;
 }
 </script>
@@ -2755,12 +2784,13 @@ window.fillProductWithZT = async function () {
 
   const origSwitchTab = window.switchTab;
   window.switchTab = function(tab){
-    const tabs = ["products","orders","addProduct","discounts","requests","qr","reports"];
+    const tabs = ["products","orders","addProduct","discounts","requests","qr","stock","reports"];
     tabs.forEach(t => { const el = $("tab-"+t); if (el) el.style.display = (t === tab) ? "block" : "none"; });
     document.querySelectorAll(".admin-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
     if (tab === "discounts") loadDiscountCodes();
     if (tab === "requests") loadProductRequests();
     if (tab === "qr") renderQrTab();
+    if (tab === "stock") openStockTab();
     if (tab === "reports") loadReports();
   };
 
