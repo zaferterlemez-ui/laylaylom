@@ -3250,6 +3250,152 @@ window.fillProductWithZT = async function () {
     return r;
   };
 })();
+(function(){
+  const CATS = ["Giyim & Ayakkabı","Parfüm & Kozmetik","Elektrik & Elektronik","Hırdavat & Bahçe","Kamp & Outdoor","Ev & Yaşam","Oyuncak & Hediyelik","Oto & Aksesuar","Sağlık & Kişisel Bakım","Saat, Takı & Gözlük","Diğer"];
+
+  window.addStockRow = function() {
+    const sorted = [...(window.products || [])].sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "tr"));
+    const row = document.createElement("div");
+    row.className = "se-row";
+    row.style.cssText = "display:grid;grid-template-columns:minmax(220px,2fr) 80px 110px 110px 100px 40px;gap:8px;align-items:start;margin-bottom:10px;min-width:680px;padding-bottom:8px;border-bottom:1px dashed var(--line);";
+
+    const leftBox = document.createElement("div");
+    const sel = document.createElement("select");
+    sel.className = "field se-product";
+    sel.style.margin = "0";
+    sel.onchange = function(){ seProductChanged(this); };
+
+    const opt0 = document.createElement("option"); opt0.value = ""; opt0.textContent = "— Mevcut ürün seç —"; sel.appendChild(opt0);
+    const optNew = document.createElement("option"); optNew.value = "__NEW__"; optNew.textContent = "+ Sıfırdan Yeni Ürün Ekle"; optNew.style.fontWeight = "700"; optNew.style.color = "#C1443C"; sel.appendChild(optNew);
+    sorted.forEach(p => {
+      const o = document.createElement("option");
+      o.value = String(p.id);
+      o.textContent = p.name + " (stok: " + (p.stock ?? "-") + " · maliyet: " + formatPrice(p.cost) + ")";
+      sel.appendChild(o);
+    });
+
+    const newBox = document.createElement("div");
+    newBox.className = "se-new-fields";
+    newBox.style.cssText = "display:none;margin-top:6px;gap:6px;flex-direction:column;";
+    const newName = document.createElement("input");
+    newName.className = "field se-new-name";
+    newName.placeholder = "Yeni ürün adı (zorunlu)";
+    newName.style.cssText = "margin:0;font-size:13px;";
+    const newCat = document.createElement("select");
+    newCat.className = "field se-new-cat";
+    newCat.style.cssText = "margin:0;font-size:13px;";
+    CATS.forEach(c => { const o = document.createElement("option"); o.value = c; o.textContent = c; newCat.appendChild(o); });
+    newBox.appendChild(newName);
+    newBox.appendChild(newCat);
+
+    leftBox.appendChild(sel);
+    leftBox.appendChild(newBox);
+
+    const mkIn = (cls, ph) => {
+      const i = document.createElement("input");
+      i.className = "field " + cls; i.type = "number"; i.placeholder = ph; i.style.margin = "0";
+      i.oninput = seUpdateSummary;
+      return i;
+    };
+    const qtyIn = mkIn("se-qty", "Adet"); qtyIn.min = "1"; qtyIn.step = "1";
+    const costIn = mkIn("se-cost", "Alış ₺"); costIn.min = "0"; costIn.step = "0.01";
+    const saleIn = mkIn("se-sale", "Satış ₺"); saleIn.min = "0"; saleIn.step = "0.01";
+
+    const profDiv = document.createElement("div");
+    profDiv.className = "se-profit";
+    profDiv.style.cssText = "font-size:12px;text-align:right;color:var(--ink-soft);padding-top:10px;";
+    profDiv.textContent = "—";
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button"; delBtn.className = "small-btn danger"; delBtn.textContent = "✕";
+    delBtn.onclick = function(){ row.remove(); seUpdateSummary(); };
+
+    row.appendChild(leftBox); row.appendChild(qtyIn); row.appendChild(costIn);
+    row.appendChild(saleIn); row.appendChild(profDiv); row.appendChild(delBtn);
+    document.getElementById("seRows").appendChild(row);
+    seUpdateSummary();
+  };
+
+  window.seProductChanged = function(sel) {
+    const row = sel.closest(".se-row"), isNew = sel.value === "__NEW__", sale = row.querySelector(".se-sale");
+    row.querySelector(".se-new-fields").style.display = isNew ? "flex" : "none";
+    if (isNew) { sale.placeholder = "Satış ₺ (zorunlu)"; row.querySelector(".se-new-name").focus(); }
+    else { sale.placeholder = "Satış ₺"; const p = (window.products || []).find(x => String(x.id) === String(sel.value)); if (p && p.price && !sale.value) sale.value = p.price; }
+    seUpdateSummary();
+  };
+
+  window.saveStockEntries = async function() {
+    const rows = Array.from(document.querySelectorAll(".se-row")), items = [];
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i], pid = r.querySelector(".se-product").value, qRaw = r.querySelector(".se-qty").value.trim(), cRaw = r.querySelector(".se-cost").value.trim(), sRaw = r.querySelector(".se-sale").value.trim();
+      if (!pid && !qRaw && !cRaw) continue;
+      const n = i + 1, qty = parseInt(qRaw), cost = parseFloat(cRaw), sale = sRaw === "" ? null : parseFloat(sRaw);
+      if (!pid) return showToast(n + ". satır: ürün seçin veya yeni ürün ekleyin");
+      if (!qty || qty < 1) return showToast(n + ". satır: adet en az 1 olmalı");
+      if (isNaN(cost) || cost < 0) return showToast(n + ". satır: alış fiyatını girin");
+      if (pid === "__NEW__") {
+        const newName = r.querySelector(".se-new-name").value.trim(), newCat = r.querySelector(".se-new-cat").value;
+        if (!newName) return showToast(n + ". satır: yeni ürün adını yazın");
+        if (sale === null || isNaN(sale) || sale <= 0) return showToast(n + ". satır: yeni ürün için satış fiyatı zorunlu");
+        items.push({ is_new: true, product_name: newName, category: newCat, quantity: qty, unit_cost: cost, sale_price: sale });
+      } else {
+        items.push({ is_new: false, product_id: pid, quantity: qty, unit_cost: cost, sale_price: sale });
+      }
+    }
+    if (!items.length) return showToast("En az bir ürün satırı doldurun");
+    const btn = document.getElementById("seSaveBtn"); btn.disabled = true; btn.textContent = "Kaydediliyor…";
+    try {
+      const { data, error } = await sb.rpc("bulk_stock_entry", { p_items: items, p_supplier: document.getElementById("seSupplier").value.trim() || null, p_entry_date: document.getElementById("seDate").value || null });
+      if (error) return showToast("Kaydedilemedi: " + error.message);
+      showToast("✅ " + data.items + " kalem, " + data.total_qty + " adet stok eklendi");
+      document.getElementById("seRows").innerHTML = ""; document.getElementById("seSupplier").value = "";
+      await loadAdminData(); addStockRow(); await seLoadHistory();
+    } finally { btn.disabled = false; btn.textContent = "💾 Stok Girişini Kaydet"; }
+  };
+
+  window.seLoadHistory = async function() {
+    const body = document.getElementById("seHistoryBody"); if (!body) return;
+    const theadRow = body.closest("table")?.querySelector("thead tr");
+    if (theadRow && theadRow.children.length === 9) {
+      const th = document.createElement("th"); th.textContent = "İşlem"; theadRow.appendChild(th);
+    }
+    const { data, error } = await sb.from("stock_entries").select("*").order("entry_date", { ascending: false }).order("created_at", { ascending: false }).limit(100);
+    body.textContent = "";
+    if (error) { const tr = document.createElement("tr"); const td = document.createElement("td"); td.colSpan = 10; td.textContent = "Geçmiş yüklenemedi."; tr.appendChild(td); body.appendChild(tr); return; }
+    window.__ztStockHistory = data || [];
+    if (!data || !data.length) { const tr = document.createElement("tr"); const td = document.createElement("td"); td.colSpan = 10; td.textContent = "Henüz stok girişi yok"; tr.appendChild(td); body.appendChild(tr); return; }
+    data.forEach(e => {
+      const qty = Number(e.quantity || 0), cost = Number(e.unit_cost || 0), hasSale = e.sale_price !== null && e.sale_price !== undefined;
+      const up = hasSale ? Number(e.sale_price) - cost : null, date = e.entry_date ? new Date(e.entry_date + "T00:00:00").toLocaleDateString("tr-TR") : "-";
+      const tr = document.createElement("tr");
+      const vals = [date, e.product_name, String(qty), formatPrice(cost), hasSale ? formatPrice(e.sale_price) : "—", up === null ? "—" : formatPrice(up), e.supplier || "-", formatPrice(qty * cost), up === null ? "—" : formatPrice(up * qty)];
+      vals.forEach((v, idx) => {
+        const td = document.createElement("td"); td.textContent = v;
+        if ((idx === 5 || idx === 8) && up !== null) { td.style.fontWeight = "700"; td.style.color = up >= 0 ? "#2a8a4a" : "var(--accent-dark)"; }
+        tr.appendChild(td);
+      });
+      const actTd = document.createElement("td"); actTd.style.cssText = "display:flex;gap:4px;white-space:nowrap;";
+      const edBtn = document.createElement("button"); edBtn.className = "small-btn"; edBtn.textContent = "Düzenle"; edBtn.onclick = () => editStockEntry(e.id);
+      const dlBtn = document.createElement("button"); dlBtn.className = "small-btn danger"; dlBtn.textContent = "Sil"; dlBtn.onclick = () => deleteStockEntry(e.id);
+      actTd.appendChild(edBtn); actTd.appendChild(dlBtn); tr.appendChild(actTd);
+      body.appendChild(tr);
+    });
+  };
+
+  window.deleteStockEntry = async function(id) {
+    if (!confirm("Bu stok girişini silmek istediğinize emin misiniz? Girilen adet ürün stoğundan geri düşülecektir.")) return;
+    const { error } = await sb.rpc("delete_stock_entry", { p_entry_id: id });
+    if (error) return showToast("Silinemedi: " + error.message);
+    showToast("Stok girişi silindi"); await loadAdminData(); await seLoadHistory();
+  };
+
+  window.editStockEntry = async function(id) {
+    const rec = (window.__ztStockHistory || []).find(x => String(x.id) === String(id)); if (!rec) return;
+    const newQty = parseInt(prompt(rec.product_name + " için yeni adet:", rec.quantity)); if (!newQty || newQty < 1) return;
+    const newCost = parseFloat(prompt("Birim alış fiyatı (₺):", rec.unit_cost)); if (isNaN(newCost) || newCost < 0) return;
+    const saleStr = prompt("Satış fiyatı (₺) (boş bırakılırsa değişmez):", rec.sale_price ?? "");
+    const newSale = saleStr && saleStr.trim() !== "" ? parseFloat(saleStr) : null;
+    const newSup = prompt("Tedarikçi / not:", rec.supplier || "");
 
 </script>
 </html>
