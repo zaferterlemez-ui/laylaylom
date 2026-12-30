@@ -459,6 +459,16 @@
     </div>
 
     <div id="tab-orders" style="display:none;">
+      <div class="stat-card" style="margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <input class="field" id="ordSearch" placeholder="🔍 Müşteri, telefon veya ürün ara…" style="margin:0;max-width:280px;" oninput="ztOrderFilterChanged()">
+        <select class="field" id="ordStatus" style="margin:0;max-width:170px;" onchange="ztOrderFilterChanged()">
+          <option value="">Tüm durumlar</option><option value="yeni">yeni</option><option value="onaylandı">onaylandı</option><option value="kargoda">kargoda</option><option value="tamamlandı">tamamlandı</option><option value="iptal">iptal</option>
+        </select>
+        <select class="field" id="ordPeriod" style="margin:0;max-width:170px;" onchange="ztOrderFilterChanged()">
+          <option value="">Tüm tarihler</option><option value="1">Bugün</option><option value="7">Son 7 gün</option><option value="30">Son 30 gün</option>
+        </select>
+        <span id="ordCount" style="font-size:12px;color:var(--ink-soft);"></span>
+      </div>
       <div style="overflow-x:auto;">
       <table>
         <thead><tr><th>Tarih</th><th>Müşteri</th><th>Telefon</th><th>Ürünler (fotoğraf · adet · birim fiyat)</th><th>Sipariş Toplamı</th><th>Kâr</th><th>Durum</th><th></th></tr></thead>
@@ -1307,6 +1317,7 @@ function renderAdminOrders(orders){
         <select class="small-btn" style="font-weight:600;" onchange="updateOrderStatus('${o.id}', this.value)">
           ${ORDER_STATUSES.map(s => `<option value="${s}" ${o.status===s?"selected":""}>${s}</option>`).join("")}
         </select>
+        ${o.completed_at ? `<div style="font-size:11px;color:var(--ink-soft);margin-top:4px;">✓ ${new Date(o.completed_at).toLocaleDateString("tr-TR")}</div>` : (o.status === "tamamlandı" ? `<div style="font-size:11px;color:var(--ink-soft);margin-top:4px;">tarih kayıtlı değil</div>` : "")}
       </td>
       <td><button class="small-btn danger" onclick="deleteOrder('${o.id}')">Sil</button></td>
     </tr>
@@ -2618,7 +2629,7 @@ window.fillProductWithZT = async function () {
     const map = {};
     const now = new Date();
     for (let i = 11; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth()-i, 1); map[monthKey(d)] = { rev: 0, profit: 0, n: 0 }; }
-    completed().forEach(o => { const k = monthKey(o.created_at); if (map[k]) { map[k].rev += Number(o.total||0); map[k].profit += orderProfit(o); map[k].n++; } });
+    completed().forEach(o => { const k = monthKey(o.completed_at || o.created_at); if (map[k]) { map[k].rev += Number(o.total||0); map[k].profit += orderProfit(o); map[k].n++; } });
     return Object.entries(map).map(([k,v]) => ({ k, ...v }));
   }
   function monthlyChartSvg(series){
@@ -2676,11 +2687,6 @@ window.fillProductWithZT = async function () {
       <div class="label">Aylık ciro ve kâr (son 12 ay, tamamlanan siparişler)</div>
       <div style="font-size:12px;color:var(--ink-soft);margin-bottom:8px;">Toplam ciro <b>${fmt(totRev)}</b> • kâr <b>${fmt(totProfit)}</b> &nbsp; <span style="color:#E9C9C5;">■</span> ciro &nbsp;<span style="color:#C1443C;">■</span> kâr</div>
       <div style="overflow-x:auto;">${monthlyChartSvg(series)}</div>
-    </div>
-
-    <div class="stat-card" style="margin-bottom:16px;">
-      <div class="label">En çok satanlar</div>
-      ${top.length ? top.map(t => `<div style="display:flex;align-items:center;gap:10px;margin:6px 0;font-size:13px;"><div style="flex:0 0 38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(t.name)}</div><div style="flex:1;background:var(--bg);border-radius:6px;height:14px;"><div style="width:${Math.round(t.qty/maxQty*100)}%;background:var(--accent);height:100%;border-radius:6px;"></div></div><div style="flex:0 0 auto;font-weight:700;">${t.qty} adet${t.profit!==null?` • ${fmt(t.profit)} kâr`:""}</div></div>`).join("") : `<div style="color:var(--ink-soft);font-size:14px;">Henüz tamamlanmış sipariş yok.</div>`}
     </div>
 
     <div class="stat-card" style="margin-bottom:16px;">
@@ -2774,6 +2780,9 @@ window.fillProductWithZT = async function () {
       btn.className = "small-btn zt-share-btn"; btn.textContent = "📲"; btn.title = "Paylaşım metni";
       btn.onclick = () => shareProductText(id);
       edit.parentNode.insertBefore(btn, edit);
+      const pp = products.find(x => String(x.id) === String(id));
+      const nameCell = tr.children[1];
+      if (pp && pp.created_at && nameCell && !nameCell.querySelector(".zt-added")) nameCell.insertAdjacentHTML("beforeend", `<div class="zt-added" style="font-size:11px;color:var(--ink-soft);">Eklendi: ${new Date(pp.created_at).toLocaleDateString("tr-TR")}</div>`);
       const waiting = notifyReqs.filter(r => String(r.product_id) === String(id)).length;
       if (waiting) {
         const stockCell = tr.children[6];
@@ -2855,7 +2864,7 @@ window.fillProductWithZT = async function () {
     const margin = rev > 0 ? profit / rev * 100 : 0;
 
     const now = new Date(), cur = now.getFullYear() * 12 + now.getMonth();
-    const mRev = k => done.filter(o => monthIdx(o.created_at) === k).reduce((s,o) => s + num(o.total), 0);
+    const mRev = k => done.filter(o => monthIdx(o.completed_at || o.created_at) === k).reduce((s,o) => s + num(o.total), 0);
     const a = mRev(cur), b = mRev(cur - 1);
     const trend = b > 0 ? ((a - b) / b * 100) : null;
     const trendTxt = trend === null ? "geçen ay veri yok" : `${trend >= 0 ? "▲" : "▼"} %${Math.abs(trend).toFixed(0)} geçen aya göre`;
@@ -2929,9 +2938,6 @@ window.fillProductWithZT = async function () {
       <div class="stat-card" style="margin:16px 0;"><div class="label">Kategoriye göre kâr</div>
         ${catRows.length ? catRows.map(([c,x]) => `<div style="display:flex;align-items:center;gap:10px;margin:6px 0;font-size:13px;"><div style="flex:0 0 36%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(c)}</div><div style="flex:1;background:var(--bg);border-radius:6px;height:14px;"><div style="width:${Math.round(Math.abs(x.profit)/maxP*100)}%;background:${x.profit >= 0 ? "var(--accent)" : "var(--ink)"};height:100%;border-radius:6px;"></div></div><div style="flex:0 0 auto;font-weight:700;">${fmt(x.profit)} <span style="font-weight:400;color:var(--ink-soft);">(${x.qty} adet)</span></div></div>`).join("") : `<div style="color:var(--ink-soft);font-size:14px;">Henüz tamamlanmış sipariş yok.</div>`}
       </div>
-      <div class="stat-card" style="margin-bottom:16px;"><div class="label">En çok alışveriş yapanlar</div>
-        ${topCust.length ? topCust.map((c,i) => `<div style="display:flex;justify-content:space-between;padding:6px 0;${i < topCust.length-1 ? "border-bottom:1px solid var(--line);" : ""}font-size:13px;"><span>${i+1}. ${esc(c.name)}</span><span>${c.n} sipariş · ${fmt(c.sum)}</span></div>`).join("") : `<div style="color:var(--ink-soft);font-size:14px;">Henüz veri yok.</div>`}
-      </div>
       <div class="stat-card" style="margin-bottom:16px;"><div class="label">Çok bakılan, hiç satılmayan ürünler</div>${viewsHtml}</div>
     </div>`;
     root.insertAdjacentHTML("beforeend", html);
@@ -2942,6 +2948,239 @@ window.fillProductWithZT = async function () {
     await origLoadReports.apply(this, arguments);
     try { await extraReports(); } catch (e) { console.warn("extra reports:", e); }
   };
+})();
+
+</script>
+<script>
+/* ===== Kâr analizi v2: dönem kartları, grafikler, ilk 10 ürün/müşteri, sipariş filtreleri, günlük özet ===== */
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const esc = s => escapeHtml(s);
+  const fmt = n => formatPrice(n);
+  const num = v => Number(v || 0);
+  const low = s => String(s || "").trim().toLocaleLowerCase("tr");
+  const DAY = 864e5;
+  const toast = m => showToast(m);
+
+  const doneOrders = () => (window.__ztOrders || []).filter(o => o.status === "tamamlandı");
+  // Satış tarihi: tamamlanma tarihi kayıtlıysa o, değilse sipariş tarihi (eski kayıtlar için tarih tahmin edilmez)
+  const saleDate = o => new Date(o.completed_at || o.created_at);
+  const startOfDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const addMonths = (d, n) => {
+    const x = new Date(d), day = x.getDate();
+    x.setDate(1); x.setMonth(x.getMonth() + n);
+    x.setDate(Math.min(day, new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate()));
+    return x;
+  };
+  const sumRange = (a, b) => {
+    const list = doneOrders().filter(o => { const t = saleDate(o).getTime(); return t >= a.getTime() && t < b.getTime(); });
+    return { n: list.length, rev: list.reduce((s,o) => s + num(o.total), 0), profit: list.reduce((s,o) => s + orderProfit(o), 0) };
+  };
+  const dm = d => `${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")}`;
+
+  const state = { range: "all", prodSort: "qty", custSort: "sum" };
+
+  function periods(){
+    const now = new Date(), sod = startOfDay(now), tom = new Date(sod.getTime() + DAY);
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1), yearStart = new Date(now.getFullYear(), 0, 1);
+    const cal = (from, months, label, prevLabel) => {
+      const pFrom = addMonths(from, -months);
+      return { label, from, to: tom, pFrom, pTo: new Date(Math.min(pFrom.getTime() + (tom - from), from.getTime())), prevLabel };
+    };
+    return [
+      { label: "Bugün", from: sod, to: tom, pFrom: new Date(sod.getTime() - DAY), pTo: sod, prevLabel: "dün" },
+      { label: "Son 7 gün", from: new Date(tom.getTime() - 7*DAY), to: tom, pFrom: new Date(tom.getTime() - 14*DAY), pTo: new Date(tom.getTime() - 7*DAY), prevLabel: "önceki 7 gün" },
+      cal(monthStart, 1, "Bu ay", "geçen ayın aynı günleri"),
+      { label: "Son 6 ay", from: addMonths(tom, -6), to: tom, pFrom: addMonths(tom, -12), pTo: addMonths(tom, -6), prevLabel: "önceki 6 ay" },
+      cal(yearStart, 12, "Bu yıl", "geçen yılın aynı dönemi"),
+      { label: "Son 12 ay", from: addMonths(tom, -12), to: tom, pFrom: addMonths(tom, -24), pTo: addMonths(tom, -12), prevLabel: "önceki 12 ay" }
+    ];
+  }
+
+  function periodCard(p){
+    const cur = sumRange(p.from, p.to), prev = sumRange(p.pFrom, p.pTo);
+    let cmp;
+    if (!prev.n) {
+      cmp = `<span style="color:var(--ink-soft);">${p.prevLabel}: veri yok</span>`;
+    } else {
+      const diff = cur.profit - prev.profit;
+      const pct = prev.profit > 0 ? Math.abs(diff) / prev.profit * 100 : null;
+      const up = diff >= 0;
+      cmp = `<span style="color:${up ? "#2a8a4a" : "var(--accent-dark)"};font-weight:700;">${up ? "▲" : "▼"} ${fmt(Math.abs(diff))}${pct !== null ? ` (%${pct.toFixed(0)})` : ""}</span> <span style="color:var(--ink-soft);">${p.prevLabel}: ${fmt(prev.profit)}</span>`;
+    }
+    const margin = cur.rev > 0 ? (cur.profit / cur.rev * 100) : 0;
+    return `<div class="stat-card"><div class="label">${p.label} kârı</div>
+      <div class="value" style="color:${cur.profit >= 0 ? "var(--ink)" : "var(--accent-dark)"};">${fmt(cur.profit)}</div>
+      <div style="font-size:12px;color:var(--ink-soft);margin-top:4px;">Ciro ${fmt(cur.rev)} · ${cur.n} sipariş${cur.rev > 0 ? ` · marj %${margin.toFixed(0)}` : ""}</div>
+      <div style="font-size:12px;margin-top:4px;line-height:1.4;">${cmp}</div></div>`;
+  }
+
+  function barChart(series, title){
+    const W = 640, H = 190, padL = 44, padB = 24, padT = 8, innerW = W - padL - 8, innerH = H - padB - padT;
+    const max = Math.max(1, ...series.map(s => s.profit)), min = Math.min(0, ...series.map(s => s.profit));
+    const range = max - min || 1, y = v => padT + innerH - ((v - min) / range) * innerH, zeroY = y(0);
+    const bw = innerW / series.length;
+    const step = Math.ceil(series.length / 8);
+    const bars = series.map((s, i) => {
+      const x = padL + i * bw + bw * 0.15, w = bw * 0.7, hgt = Math.abs(y(s.profit) - zeroY);
+      return `<rect x="${x}" y="${Math.min(y(s.profit), zeroY)}" width="${w}" height="${Math.max(hgt, s.profit ? 1 : 0)}" fill="${s.profit >= 0 ? "#C1443C" : "#2B241D"}"><title>${s.tip}: ${fmt(s.profit)} (${s.n} sipariş)</title></rect>` +
+        (i % step === 0 ? `<text x="${x + w/2}" y="${H - 8}" font-size="10" text-anchor="middle" fill="#6B6152">${s.label}</text>` : "");
+    }).join("");
+    const grid = [0, 0.5, 1].map(t => min + range * t).map(v => `<line x1="${padL}" x2="${W-8}" y1="${y(v)}" y2="${y(v)}" stroke="#EAD4C5"/><text x="${padL-6}" y="${y(v)+3}" font-size="10" text-anchor="end" fill="#6B6152">${Math.round(v).toLocaleString("tr-TR")}</text>`).join("");
+    return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;min-width:480px;" role="img" aria-label="${title}">${grid}${bars}</svg>`;
+  }
+
+  function dailySeries(){
+    const sod = startOfDay(new Date()), out = [];
+    for (let i = 29; i >= 0; i--) {
+      const a = new Date(sod.getTime() - i * DAY), b = new Date(a.getTime() + DAY), r = sumRange(a, b);
+      out.push({ label: dm(a), tip: a.toLocaleDateString("tr-TR"), profit: r.profit, n: r.n });
+    }
+    return out;
+  }
+  function weeklySeries(){
+    const now = new Date(), sod = startOfDay(now), dow = (sod.getDay() + 6) % 7; // Pazartesi = 0
+    const monday = new Date(sod.getTime() - dow * DAY), out = [];
+    for (let i = 11; i >= 0; i--) {
+      const a = new Date(monday.getTime() - i * 7 * DAY), b = new Date(a.getTime() + 7 * DAY), r = sumRange(a, b);
+      out.push({ label: dm(a), tip: `${a.toLocaleDateString("tr-TR")} haftası`, profit: r.profit, n: r.n });
+    }
+    return out;
+  }
+
+  const inSelectedRange = o => state.range === "all" || saleDate(o).getTime() >= Date.now() - num(state.range) * DAY;
+
+  function topProducts(){
+    const agg = {};
+    doneOrders().filter(inSelectedRange).forEach(o => (o.items || []).forEach(i => {
+      const k = i.id || i.name, q = num(i.qty);
+      const a = agg[k] || (agg[k] = { name: i.name, qty: 0, rev: 0, profit: 0 });
+      a.qty += q; a.rev += num(i.price) * q; a.profit += (num(i.price) - num(i.cost)) * q;
+    }));
+    return Object.values(agg).sort((a, b) => b[state.prodSort] - a[state.prodSort]).slice(0, 10);
+  }
+
+  function customers(){
+    const agg = {};
+    doneOrders().filter(inSelectedRange).forEach(o => {
+      const k = low(o.customer_name); if (!k) return;
+      const d = saleDate(o), a = agg[k] || (agg[k] = { name: o.customer_name, n: 0, sum: 0, profit: 0, last: d });
+      a.n++; a.sum += num(o.total); a.profit += orderProfit(o); if (d > a.last) a.last = d;
+    });
+    return Object.values(agg).sort((a, b) => state.custSort === "n" ? (b.n - a.n || b.sum - a.sum) : (b.sum - a.sum));
+  }
+
+  const segBtn = (key, val, label, cur) => `<button type="button" class="small-btn" onclick="ztPv2Set('${key}','${val}')" style="${cur === val ? "background:var(--ink);color:#fff;border-color:var(--ink);" : ""}">${label}</button>`;
+
+  function render(){
+    const root = $("ztProfitV2"); if (!root) return;
+    const done = doneOrders(), noDate = done.filter(o => !o.completed_at).length;
+    const prods = topProducts(), custAll = customers(), cust = custAll.slice(0, 10);
+    const repeat = custAll.filter(c => c.n >= 2).length;
+    const maxProd = Math.max(1, ...prods.map(p => p[state.prodSort]));
+    root.innerHTML = `
+      <div class="label" style="margin:4px 0 10px;font-size:13px;">💰 Kâr analizi (tamamlanan siparişler)</div>
+      <div class="stat-row" style="margin-bottom:10px;">${periods().map(periodCard).join("")}</div>
+      <div style="font-size:12px;color:var(--ink-soft);margin-bottom:16px;line-height:1.5;">${done.length ? (noDate ? `${noDate} siparişte tamamlanma tarihi kayıtlı değil, bunlar için <b>sipariş tarihi</b> kullanıldı (tarih tahmin edilmedi). Bundan sonra tamamlanan siparişlerin tarihi otomatik kaydedilir.` : "Tüm siparişlerde tamamlanma tarihi kayıtlı.") : "Henüz tamamlanmış sipariş yok."}</div>
+
+      <div class="stat-card" style="margin-bottom:16px;"><div class="label">Günlük kâr (son 30 gün)</div><div style="overflow-x:auto;">${barChart(dailySeries(), "Günlük kâr")}</div></div>
+      <div class="stat-card" style="margin-bottom:16px;"><div class="label">Haftalık kâr (son 12 hafta, hafta başı pazartesi)</div><div style="overflow-x:auto;">${barChart(weeklySeries(), "Haftalık kâr")}</div></div>
+
+      <div class="stat-card" style="margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
+          <div class="label" style="margin:0;">Satış analizi dönemi</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">${segBtn("range", "all", "Tümü", state.range)}${segBtn("range", "30", "Son 30 gün", state.range)}${segBtn("range", "180", "Son 6 ay", state.range)}${segBtn("range", "365", "Son 12 ay", state.range)}</div>
+        </div>
+      </div>
+
+      <div class="stat-card" style="margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+          <div class="label" style="margin:0;">🏆 En çok satan 10 ürün</div>
+          <div style="display:flex;gap:6px;">${segBtn("prodSort", "qty", "Adet", state.prodSort)}${segBtn("prodSort", "rev", "Ciro", state.prodSort)}${segBtn("prodSort", "profit", "Kâr", state.prodSort)}</div>
+        </div>
+        ${prods.length ? `<div style="overflow-x:auto;"><table><thead><tr><th>#</th><th>Ürün</th><th>Adet</th><th>Ciro</th><th>Kâr</th></tr></thead><tbody>${prods.map((p, i) => `<tr><td>${i+1}</td><td><div>${esc(p.name)}</div><div style="height:5px;background:var(--bg);border-radius:4px;margin-top:4px;"><div style="width:${Math.max(3, Math.round(p[state.prodSort] / maxProd * 100))}%;height:100%;background:var(--accent);border-radius:4px;"></div></div></td><td>${p.qty}</td><td>${fmt(p.rev)}</td><td style="font-weight:700;color:${p.profit >= 0 ? "#2a8a4a" : "var(--accent-dark)"};">${fmt(p.profit)}</td></tr>`).join("")}</tbody></table></div>` : `<div style="color:var(--ink-soft);font-size:14px;">Bu dönemde tamamlanmış sipariş yok.</div>`}
+      </div>
+
+      <div class="stat-card" style="margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+          <div class="label" style="margin:0;">👑 En çok alışveriş yapan 10 müşteri</div>
+          <div style="display:flex;gap:6px;">${segBtn("custSort", "sum", "Tutara göre", state.custSort)}${segBtn("custSort", "n", "Sipariş sayısına göre", state.custSort)}<button type="button" class="small-btn" onclick="ztExportCustomers()">CSV</button></div>
+        </div>
+        ${cust.length ? `<div style="overflow-x:auto;"><table><thead><tr><th>#</th><th>Müşteri</th><th>Sipariş</th><th>Toplam alışveriş</th><th>Kâr</th><th>Son alışveriş</th><th>Tekrar</th></tr></thead><tbody>${cust.map((c, i) => `<tr><td>${i+1}</td><td>${esc(c.name)}</td><td>${c.n}</td><td>${fmt(c.sum)}</td><td>${fmt(c.profit)}</td><td>${c.last.toLocaleDateString("tr-TR")}</td><td>${c.n >= 2 ? "✓" : "—"}</td></tr>`).join("")}</tbody></table></div>
+        <div style="font-size:12px;color:var(--ink-soft);margin-top:8px;line-height:1.5;">${custAll.length} müşteri · ${repeat} tanesi tekrar alışveriş yaptı (%${custAll.length ? Math.round(repeat / custAll.length * 100) : 0}). Aynı isimle yazılan siparişler aynı kişi sayılır; müşteri bilgileri yalnızca bu yönetim ekranında görünür.</div>` : `<div style="color:var(--ink-soft);font-size:14px;">Bu dönemde tamamlanmış sipariş yok.</div>`}
+      </div>
+
+      <div class="stat-card" style="margin-bottom:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
+        <div><div class="label" style="margin-bottom:2px;">📋 Günlük özet</div><div style="font-size:12px;color:var(--ink-soft);">Bugünün satış, bekleyen sipariş ve stok durumu, WhatsApp'a yapıştırılacak metin olarak.</div></div>
+        <button type="button" class="small-btn" style="padding:10px 14px;" onclick="ztDailySummary()">Kopyala</button>
+      </div>`;
+  }
+
+  window.ztPv2Set = (key, val) => { state[key] = val; render(); };
+
+  // --- CSV (müşteriler) ---
+  const csvCell = v => { let s = v === null || v === undefined ? "" : String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  window.ztExportCustomers = function(){
+    const rows = customers().map(c => [c.name, c.n, c.sum.toFixed(2), c.profit.toFixed(2), c.last.toLocaleDateString("tr-TR"), c.n >= 2 ? "Evet" : "Hayır"]);
+    const text = "\uFEFF" + [["Müşteri","Sipariş","Toplam alışveriş","Kâr","Son alışveriş","Tekrar alışveriş"]].concat(rows).map(r => r.map(csvCell).join(";")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+    a.download = `musteriler-${new Date().toISOString().slice(0,10)}.csv`;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  };
+
+  // --- Günlük özet metni ---
+  window.ztDailySummary = function(){
+    const all = window.__ztOrders || [], now = new Date(), sod = startOfDay(now), tom = new Date(sod.getTime() + DAY);
+    const todayOrders = all.filter(o => { const t = new Date(o.created_at).getTime(); return t >= sod.getTime() && t < tom.getTime(); });
+    const pending = all.filter(o => ["yeni","onaylandı","kargoda"].includes(o.status));
+    const th = Math.max(0, parseInt(localStorage.getItem("zt_low_stock_threshold") || "3", 10) || 3);
+    const lowN = (typeof products !== "undefined" ? products : []).filter(p => p.stock !== null && p.stock !== undefined && p.stock <= th).length;
+    const t = sumRange(sod, tom), w = sumRange(new Date(tom.getTime() - 7 * DAY), tom);
+    const text = [
+      `📊 ztconsept günlük özet — ${now.toLocaleDateString("tr-TR")}`,
+      `Bugün gelen sipariş: ${todayOrders.length}`,
+      `Bugün tamamlanan: ${t.n} sipariş · Ciro ${fmt(t.rev)} · Kâr ${fmt(t.profit)}`,
+      `Son 7 gün kârı: ${fmt(w.profit)}`,
+      `Bekleyen sipariş: ${pending.length} (${fmt(pending.reduce((s,o) => s + num(o.total), 0))})`,
+      `Azalan stok (≤${th}): ${lowN} ürün`
+    ].join("\n");
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast("Günlük özet kopyalandı ✅")).catch(() => { window.prompt("Kopyalayın:", text); });
+  };
+
+  // --- Raporlar sekmesine ekle ---
+  const origLoadReports = window.loadReports;
+  window.loadReports = async function(){
+    await origLoadReports.apply(this, arguments);
+    const root = $("reportsBody"); if (!root) return;
+    $("ztProfitV2")?.remove();
+    root.insertAdjacentHTML("afterbegin", `<div id="ztProfitV2"></div>`);
+    try { render(); } catch (e) { console.warn("kâr analizi:", e); }
+  };
+
+  // --- Siparişler sekmesi: arama ve filtre ---
+  const origRenderOrders = window.renderAdminOrders;
+  let allOrders = [];
+  function applyFilters(){
+    const q = low($("ordSearch")?.value || ""), st = $("ordStatus")?.value || "", per = parseInt($("ordPeriod")?.value || "0", 10) || 0;
+    const since = per ? startOfDay(new Date()).getTime() - (per - 1) * DAY : 0;
+    const list = allOrders.filter(o => {
+      if (st && o.status !== st) return false;
+      if (since && new Date(o.created_at).getTime() < since) return false;
+      if (q) {
+        const hay = low(`${o.customer_name || ""} ${o.customer_phone || ""} ${(o.items || []).map(i => i.name).join(" ")}`);
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    origRenderOrders(list);
+    if (!list.length && allOrders.length) $("adminOrdersBody").innerHTML = `<tr><td colspan="8">Aramanıza uygun sipariş yok</td></tr>`;
+    const c = $("ordCount"); if (c) c.textContent = `${list.length} / ${allOrders.length} sipariş`;
+  }
+  window.renderAdminOrders = function(orders){ allOrders = orders || []; applyFilters(); };
+  window.ztOrderFilterChanged = applyFilters;
 })();
 
 </script>
