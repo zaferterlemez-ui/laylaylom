@@ -3413,6 +3413,23 @@ window.fillProductWithZT = async function () {
   };
 })();
 
+(function(){
+  const origAppend = window.appendZTMessage;
+  window.appendZTMessage = function(sender, text, typing) {
+    if (sender === "bot" && !typing && text && !text.includes("[[URUN:")) {
+      const list = window.products || [];
+      const lowText = String(text).toLocaleLowerCase("tr");
+      const matched = list.filter(p => {
+        const pName = String(p.name || "").trim().toLocaleLowerCase("tr");
+        return pName.length >= 4 && lowText.includes(pName);
+      }).slice(0, 3);
+      if (matched.length) {
+        text += "\n" + matched.map(p => "[[URUN:" + p.id + "]]").join("\n");
+      }
+    }
+    return origAppend.call(this, sender, text, typing);
+  };
+})();
 
 </script>
 </html>
