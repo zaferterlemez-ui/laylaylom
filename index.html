@@ -3245,6 +3245,67 @@ window.fillProductWithZT = async function () {
     };
   };
 })();
+(function(){
+  window.saveStockEntries = async function() {
+    const rows = Array.from(document.querySelectorAll(".se-row")), items = [];
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i], pid = r.querySelector(".se-product").value, qRaw = r.querySelector(".se-qty").value.trim(), cRaw = r.querySelector(".se-cost").value.trim(), sRaw = r.querySelector(".se-sale").value.trim();
+      if (!pid && !qRaw && !cRaw) continue;
+      const qty = parseInt(qRaw), cost = parseFloat(cRaw), sale = sRaw === "" ? null : parseFloat(sRaw);
+      if (!pid || !qty || qty < 1 || isNaN(cost) || cost < 0) return showToast((i + 1) + ". satır eksik veya hatalı");
+      if (pid === "__NEW__") {
+        const name = r.querySelector(".se-new-name").value.trim(), cat = r.querySelector(".se-new-cat").value;
+        if (!name || sale === null || sale <= 0) return showToast((i + 1) + ". satır: yeni ürün adı ve satış fiyatı zorunlu");
+        items.push({ is_new: true, product_name: name, category: cat, quantity: qty, unit_cost: cost, sale_price: sale });
+      } else {
+        items.push({ is_new: false, product_id: pid, quantity: qty, unit_cost: cost, sale_price: sale });
+      }
+    }
+    if (!items.length) return showToast("En az bir satır doldurun");
+    const btn = document.getElementById("seSaveBtn"); btn.disabled = true;
+    try {
+      const { data, error } = await sb.rpc("bulk_stock_entry", { p_items: items, p_supplier: document.getElementById("seSupplier").value.trim() || null, p_entry_date: document.getElementById("seDate").value || null });
+      if (error) return showToast("Hata: " + error.message);
+      showToast("✅ " + data.total_qty + " adet stok eklendi");
+      document.getElementById("seRows").innerHTML = ""; document.getElementById("seSupplier").value = "";
+      await loadAdminData(); addStockRow(); await seLoadHistory();
+    } finally { btn.disabled = false; }
+  };
+
+  const _loadHist = window.seLoadHistory;
+  window.seLoadHistory = async function() {
+    await _loadHist.apply(this, arguments);
+    const body = document.getElementById("seHistoryBody");
+    const trHead = body?.closest("table")?.querySelector("thead tr");
+    if (trHead && trHead.children.length === 9) { const th = document.createElement("th"); th.textContent = "İşlem"; trHead.appendChild(th); }
+    const { data } = await sb.from("stock_entries").select("*").order("entry_date", { ascending: false }).order("created_at", { ascending: false }).limit(100);
+    window.__seList = data || [];
+    Array.from(body?.querySelectorAll("tr") || []).forEach((tr, idx) => {
+      const rec = window.__seList[idx]; if (!rec || tr.children.length !== 9) return;
+      const td = document.createElement("td"); td.style.cssText = "display:flex;gap:4px;";
+      const b1 = document.createElement("button"); b1.className = "small-btn"; b1.textContent = "Düzenle"; b1.onclick = () => editStockEntry(rec.id);
+      const b2 = document.createElement("button"); b2.className = "small-btn danger"; b2.textContent = "Sil"; b2.onclick = () => deleteStockEntry(rec.id);
+      td.append(b1, b2); tr.appendChild(td);
+    });
+  };
+
+  window.deleteStockEntry = async function(id) {
+    if (!confirm("Stok girişi silinsin mi? Girilen adet stoktan düşülecektir.")) return;
+    const { error } = await sb.rpc("delete_stock_entry", { p_entry_id: id });
+    if (error) return showToast("Hata: " + error.message);
+    showToast("Silindi"); await loadAdminData(); await seLoadHistory();
+  };
+
+  window.editStockEntry = async function(id) {
+    const rec = (window.__seList || []).find(x => String(x.id) === String(id)); if (!rec) return;
+    const q = parseInt(prompt("Yeni adet:", rec.quantity)), c = parseFloat(prompt("Alış fiyatı (₺):", rec.unit_cost));
+    if (!q || q < 1 || isNaN(c) || c < 0) return;
+    const sStr = prompt("Satış fiyatı (₺):", rec.sale_price ?? ""), sup = prompt("Tedarikçi:", rec.supplier || "");
+    const { error } = await sb.rpc("update_stock_entry", { p_entry_id: id, p_qty: q, p_unit_cost: c, p_sale_price: sStr?.trim() ? parseFloat(sStr) : null, p_supplier: sup });
+    if (error) return showToast("Hata: " + error.message);
+    showToast("Güncellendi"); await loadAdminData(); await seLoadHistory();
+  };
+})();
 
 })();
 </script>
