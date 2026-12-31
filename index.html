@@ -3212,6 +3212,39 @@ window.fillProductWithZT = async function () {
     return box;
   };
 })();
+(function(){
+  const CATS = ["Giyim & Ayakkabı","Parfüm & Kozmetik","Elektrik & Elektronik","Hırdavat & Bahçe","Kamp & Outdoor","Ev & Yaşam","Oyuncak & Hediyelik","Oto & Aksesuar","Sağlık & Kişisel Bakım","Saat, Takı & Gözlük","Diğer"];
+  const _addRow = window.addStockRow;
+  window.addStockRow = function() {
+    _addRow.apply(this, arguments);
+    const row = document.getElementById("seRows").lastElementChild;
+    const sel = row.querySelector(".se-product");
+    const opt = document.createElement("option");
+    opt.value = "__NEW__";
+    opt.textContent = "+ Sıfırdan Yeni Ürün Ekle";
+    opt.style.fontWeight = "700";
+    sel.insertBefore(opt, sel.options[1]);
+    const box = document.createElement("div");
+    box.className = "se-new-fields";
+    box.style.cssText = "display:none;margin-top:6px;gap:6px;flex-direction:column;";
+    const inp = document.createElement("input");
+    inp.className = "field se-new-name";
+    inp.placeholder = "Yeni ürün adı";
+    inp.style.margin = "0";
+    const cat = document.createElement("select");
+    cat.className = "field se-new-cat";
+    cat.style.margin = "0";
+    CATS.forEach(c => { const o = document.createElement("option"); o.value = c; o.textContent = c; cat.appendChild(o); });
+    box.append(inp, cat);
+    sel.parentNode.appendChild(box);
+    sel.onchange = function() {
+      const isNew = sel.value === "__NEW__";
+      box.style.display = isNew ? "flex" : "none";
+      if (isNew) { row.querySelector(".se-sale").placeholder = "Satış ₺ (zorunlu)"; inp.focus(); }
+      else seProductChanged(sel);
+    };
+  };
+})();
 
 })();
 </script>
