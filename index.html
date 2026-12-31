@@ -3430,6 +3430,86 @@ window.fillProductWithZT = async function () {
     return origAppend.call(this, sender, text, typing);
   };
 })();
+(function(){
+  window.appendZTMessage = function(sender, text, typing) {
+    const l = document.getElementById("ztChatMessages");
+    const r = document.createElement("div");
+    const u = sender === "user";
+    r.style.cssText = "align-self:" + (u ? "flex-end" : "flex-start") + ";max-width:90%;background:" + (u ? "#2B241D" : "#FFFFFF") + ";color:" + (u ? "#FFFFFF" : "#2B241D") + ";border:" + (u ? "none" : "1px solid #EAD4C5") + ";padding:10px 13px;border-radius:14px;";
+
+    if (typing) {
+      r.textContent = "Yanıt hazırlanıyor...";
+      l.appendChild(r);
+      l.scrollTop = l.scrollHeight;
+      return r;
+    }
+
+    const rawText = String(text || "").replace(/\[\[URUN:[^\]]+\]\]/g, "").trim();
+    const span = document.createElement("div");
+    span.style.whiteSpace = "pre-wrap";
+    span.textContent = rawText.replace(/\*\*/g, "");
+    r.appendChild(span);
+
+    if (!u) {
+      const list = window.products || [];
+      const lowText = rawText.toLocaleLowerCase("tr");
+      const matched = list.filter(p => {
+        const pName = String(p.name || "").trim().toLocaleLowerCase("tr");
+        return pName.length >= 4 && lowText.includes(pName);
+      }).slice(0, 3);
+
+      matched.forEach(p => {
+        const card = document.createElement("div");
+        card.style.cssText = "display:flex;align-items:center;gap:10px;background:#FFFDF9;border:1px solid #EAD4C5;border-radius:12px;padding:8px;margin-top:10px;box-shadow:0 2px 8px rgba(0,0,0,0.05);";
+
+        const fullImg = (Array.isArray(p.images) && p.images[0]) ? p.images[0] : (p.image_url || "https://picsum.photos" + p.id + "/120/120");
+        const img = document.createElement("img");
+        img.src = fullImg;
+        img.style.cssText = "width:54px;height:54px;object-fit:cover;border-radius:8px;cursor:pointer;flex-shrink:0;background:#f4ece4;";
+        img.onclick = () => { if (typeof openProductDetail === "function") openProductDetail(p.id); };
+
+        const info = document.createElement("div");
+        info.style.cssText = "flex:1;min-width:0;cursor:pointer;";
+        info.onclick = () => { if (typeof openProductDetail === "function") openProductDetail(p.id); };
+
+        const title = document.createElement("div");
+        title.textContent = p.name;
+        title.style.cssText = "font-weight:700;font-size:12.5px;color:#2B241D;line-height:1.3;";
+
+        const pr = document.createElement("div");
+        const out = p.stock !== null && p.stock <= 0;
+        pr.textContent = out ? "Tükendi" : (typeof formatPrice === "function" ? formatPrice(p.price) : p.price + " ₺");
+        pr.style.cssText = "font-size:12px;font-weight:700;color:#C1443C;margin-top:2px;";
+
+        const linkHint = document.createElement("div");
+        linkHint.textContent = "🔍 Ürünü İncele";
+        linkHint.style.cssText = "font-size:11px;color:#6B6152;text-decoration:underline;margin-top:2px;";
+
+        info.appendChild(title);
+        info.appendChild(pr);
+        info.appendChild(linkHint);
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = out ? "🔔 İste" : "🛒 Ekle";
+        btn.style.cssText = "background:" + (out ? "#C1443C" : "#2B241D") + ";color:#fff;border:none;border-radius:8px;padding:8px 10px;font-size:11.5px;font-weight:600;cursor:pointer;flex-shrink:0;";
+        btn.onclick = () => {
+          if (out) { if (typeof requestRestockProduct === "function") requestRestockProduct(p.id); }
+          else { if (typeof addToCart === "function") addToCart(p.id); }
+        };
+
+        card.appendChild(img);
+        card.appendChild(info);
+        card.appendChild(btn);
+        r.appendChild(card);
+      });
+    }
+
+    l.appendChild(r);
+    l.scrollTop = l.scrollHeight;
+    return r;
+  };
+})();
 
 </script>
 </html>
