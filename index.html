@@ -3361,5 +3361,7 @@ window.fillProductWithZT = async function () {
       const { data, error } = await sb.rpc("bulk_stock_entry", { p_items: items, p_supplier: document.getElementById("seSupplier").value.trim() || null, p_entry_date: document.getElementById("seDate").value || null });
       if (error) return showToast("Kaydedilemedi: " + error.message);
 
+})();
 </script>
 </html>
+
