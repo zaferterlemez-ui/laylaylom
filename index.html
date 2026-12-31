@@ -3389,13 +3389,30 @@ window.fillProductWithZT = async function () {
     showToast("Stok girişi silindi"); await loadAdminData(); await seLoadHistory();
   };
 
-  window.editStockEntry = async function(id) {
-    const rec = (window.__ztStockHistory || []).find(x => String(x.id) === String(id)); if (!rec) return;
-    const newQty = parseInt(prompt(rec.product_name + " için yeni adet:", rec.quantity)); if (!newQty || newQty < 1) return;
-    const newCost = parseFloat(prompt("Birim alış fiyatı (₺):", rec.unit_cost)); if (isNaN(newCost) || newCost < 0) return;
+    window.editStockEntry = async function(id) {
+    const rec = (window.__ztStockHistory || []).find(x => String(x.id) === String(id));
+    if (!rec) return;
+    const newQty = parseInt(prompt(rec.product_name + " için yeni adet:", rec.quantity));
+    if (!newQty || newQty < 1) return;
+    const newCost = parseFloat(prompt("Birim alış fiyatı (₺):", rec.unit_cost));
+    if (isNaN(newCost) || newCost < 0) return;
     const saleStr = prompt("Satış fiyatı (₺) (boş bırakılırsa değişmez):", rec.sale_price ?? "");
     const newSale = saleStr && saleStr.trim() !== "" ? parseFloat(saleStr) : null;
     const newSup = prompt("Tedarikçi / not:", rec.supplier || "");
+    const { error } = await sb.rpc("update_stock_entry", {
+      p_entry_id: id,
+      p_qty: newQty,
+      p_unit_cost: newCost,
+      p_sale_price: newSale,
+      p_supplier: newSup
+    });
+    if (error) return showToast("Güncellenemedi: " + error.message);
+    showToast("Stok girişi güncellendi");
+    await loadAdminData();
+    await seLoadHistory();
+  };
+})();
+
 
 </script>
 </html>
