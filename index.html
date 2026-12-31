@@ -3182,184 +3182,36 @@ window.fillProductWithZT = async function () {
   window.renderAdminOrders = function(orders){ allOrders = orders || []; applyFilters(); };
   window.ztOrderFilterChanged = applyFilters;
 (function(){
-  // 1. ZT ASİSTAN FOTOĞRAFLI & SEPETLİ ÜRÜN KARTLARI
+  const _orig = window.appendZTMessage;
   window.appendZTMessage = function(sender, text, typing) {
-    const l = document.getElementById("ztChatMessages");
-    const r = document.createElement("div");
-    const u = sender === "user";
-    r.style.cssText = "align-self:" + (u ? "flex-end" : "flex-start") + ";max-width:90%;background:" + (u ? "#2B241D" : "#FFFFFF") + ";color:" + (u ? "#FFFFFF" : "#2B241D") + ";border:" + (u ? "none" : "1px solid #EAD4C5") + ";padding:10px 13px;border-radius:14px;";
-
-    if (typing) {
-      r.textContent = "Yanıt hazırlanıyor...";
-      l.appendChild(r);
-      l.scrollTop = l.scrollHeight;
-      return r;
-    }
-
-    const rawText = String(text || "").replace(/\[\[URUN:[^\]]+\]\]/g, "").trim();
-    const span = document.createElement("div");
-    span.style.whiteSpace = "pre-wrap";
-    span.textContent = rawText.replace(/\*\*/g, "");
-    r.appendChild(span);
-
-    if (!u && typeof products !== "undefined" && Array.isArray(products)) {
-      const lowText = rawText.toLocaleLowerCase("tr");
-      const matched = products.filter(p => {
-        const pName = String(p.name || "").trim().toLocaleLowerCase("tr");
-        return pName.length >= 4 && lowText.includes(pName);
-      }).slice(0, 3);
-
-      matched.forEach(p => {
-        const card = document.createElement("div");
-        card.style.cssText = "display:flex;align-items:center;gap:10px;background:#FFFDF9;border:1px solid #EAD4C5;border-radius:12px;padding:8px;margin-top:10px;box-shadow:0 2px 8px rgba(0,0,0,0.05);";
-
-        const fullImg = (Array.isArray(p.images) && p.images[0]) ? p.images[0] : (p.image_url || "https://picsum.photos" + p.id + "/120/120");
+    if (typing || sender === "user") return _orig.apply(this, arguments);
+    const clean = String(text || "").replace(/\[\[URUN:[^\]]+\]\]/g, "").trim();
+    const box = _orig.call(this, sender, clean, false);
+    if (typeof products !== "undefined" && Array.isArray(products)) {
+      const low = clean.toLocaleLowerCase("tr");
+      products.filter(p => p.name && p.name.length >= 4 && low.includes(p.name.toLocaleLowerCase("tr"))).slice(0, 3).forEach(p => {
+        const c = document.createElement("div");
+        c.style.cssText = "display:flex;align-items:center;gap:8px;background:#FFFDF9;border:1px solid #EAD4C5;border-radius:10px;padding:8px;margin-top:8px;";
         const img = document.createElement("img");
-        img.src = fullImg;
-        img.style.cssText = "width:54px;height:54px;object-fit:cover;border-radius:8px;cursor:pointer;flex-shrink:0;background:#f4ece4;";
-        img.onclick = () => { if (typeof openProductDetail === "function") openProductDetail(p.id); };
-
+        img.src = (Array.isArray(p.images) && p.images[0]) ? p.images[0] : (p.image_url || "");
+        img.style.cssText = "width:48px;height:48px;object-fit:cover;border-radius:6px;cursor:pointer;";
+        img.onclick = () => openProductDetail(p.id);
         const info = document.createElement("div");
-        info.style.cssText = "flex:1;min-width:0;cursor:pointer;";
-        info.onclick = () => { if (typeof openProductDetail === "function") openProductDetail(p.id); };
-
-        const title = document.createElement("div");
-        title.textContent = p.name;
-        title.style.cssText = "font-weight:700;font-size:12.5px;color:#2B241D;line-height:1.3;";
-
-        const pr = document.createElement("div");
-        const out = p.stock !== null && p.stock <= 0;
-        pr.textContent = out ? "Tükendi" : (typeof formatPrice === "function" ? formatPrice(p.price) : p.price + " ₺");
-        pr.style.cssText = "font-size:12px;font-weight:700;color:#C1443C;margin-top:2px;";
-
-        const linkHint = document.createElement("div");
-        linkHint.textContent = "🔍 Ürünü İncele";
-        linkHint.style.cssText = "font-size:11px;color:#6B6152;text-decoration:underline;margin-top:2px;";
-
-        info.appendChild(title);
-        info.appendChild(pr);
-        info.appendChild(linkHint);
-
+        info.style.cssText = "flex:1;min-width:0;cursor:pointer;font-size:12px;";
+        info.onclick = () => openProductDetail(p.id);
+        info.textContent = p.name + " • " + formatPrice(p.price);
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.textContent = out ? "🔔 İste" : "🛒 Ekle";
-        btn.style.cssText = "background:" + (out ? "#C1443C" : "#2B241D") + ";color:#fff;border:none;border-radius:8px;padding:8px 10px;font-size:11.5px;font-weight:600;cursor:pointer;flex-shrink:0;";
-        btn.onclick = () => {
-          if (out) { if (typeof requestRestockProduct === "function") requestRestockProduct(p.id); }
-          else { if (typeof addToCart === "function") addToCart(p.id); }
-        };
-
-        card.appendChild(img);
-        card.appendChild(info);
-        card.appendChild(btn);
-        r.appendChild(card);
+        btn.textContent = (p.stock !== null && p.stock <= 0) ? "İste" : "+ Sepet";
+        btn.style.cssText = "background:#2B241D;color:#fff;border-radius:8px;padding:6px 10px;font-size:11px;cursor:pointer;";
+        btn.onclick = () => (p.stock !== null && p.stock <= 0) ? requestRestockProduct(p.id) : addToCart(p.id);
+        c.append(img, info, btn);
+        box.appendChild(c);
       });
     }
-
-    l.appendChild(r);
-    l.scrollTop = l.scrollHeight;
-    return r;
+    return box;
   };
-
-  // 2. TOPLU STOK (SIFIRDAN YENİ ÜRÜN EKLEME + SİLME / DÜZENLEME)
-  const CATS = ["Giyim & Ayakkabı","Parfüm & Kozmetik","Elektrik & Elektronik","Hırdavat & Bahçe","Kamp & Outdoor","Ev & Yaşam","Oyuncak & Hediyelik","Oto & Aksesuar","Sağlık & Kişisel Bakım","Saat, Takı & Gözlük","Diğer"];
-
-  window.addStockRow = function() {
-    const list = (typeof products !== "undefined" && Array.isArray(products)) ? products : [];
-    const sorted = [...list].sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "tr"));
-    const row = document.createElement("div");
-    row.className = "se-row";
-    row.style.cssText = "display:grid;grid-template-columns:minmax(220px,2fr) 80px 110px 110px 100px 40px;gap:8px;align-items:start;margin-bottom:10px;min-width:680px;padding-bottom:8px;border-bottom:1px dashed var(--line);";
-
-    const leftBox = document.createElement("div");
-    const sel = document.createElement("select");
-    sel.className = "field se-product";
-    sel.style.margin = "0";
-    sel.onchange = function(){ seProductChanged(this); };
-
-    const opt0 = document.createElement("option"); opt0.value = ""; opt0.textContent = "— Mevcut ürün seç —"; sel.appendChild(opt0);
-    const optNew = document.createElement("option"); optNew.value = "__NEW__"; optNew.textContent = "+ Sıfırdan Yeni Ürün Ekle"; optNew.style.fontWeight = "700"; optNew.style.color = "#C1443C"; sel.appendChild(optNew);
-    sorted.forEach(p => {
-      const o = document.createElement("option");
-      o.value = String(p.id);
-      o.textContent = p.name + " (stok: " + (p.stock ?? "-") + " · maliyet: " + formatPrice(p.cost) + ")";
-      sel.appendChild(o);
-    });
-
-    const newBox = document.createElement("div");
-    newBox.className = "se-new-fields";
-    newBox.style.cssText = "display:none;margin-top:6px;gap:6px;flex-direction:column;";
-    const newName = document.createElement("input");
-    newName.className = "field se-new-name";
-    newName.placeholder = "Yeni ürün adı (zorunlu)";
-    newName.style.cssText = "margin:0;font-size:13px;";
-    const newCat = document.createElement("select");
-    newCat.className = "field se-new-cat";
-    newCat.style.cssText = "margin:0;font-size:13px;";
-    CATS.forEach(c => { const o = document.createElement("option"); o.value = c; o.textContent = c; newCat.appendChild(o); });
-    newBox.appendChild(newName);
-    newBox.appendChild(newCat);
-
-    leftBox.appendChild(sel);
-    leftBox.appendChild(newBox);
-
-    const mkIn = (cls, ph) => {
-      const i = document.createElement("input");
-      i.className = "field " + cls; i.type = "number"; i.placeholder = ph; i.style.margin = "0";
-      i.oninput = seUpdateSummary;
-      return i;
-    };
-    const qtyIn = mkIn("se-qty", "Adet"); qtyIn.min = "1"; qtyIn.step = "1";
-    const costIn = mkIn("se-cost", "Alış ₺"); costIn.min = "0"; costIn.step = "0.01";
-    const saleIn = mkIn("se-sale", "Satış ₺"); saleIn.min = "0"; saleIn.step = "0.01";
-
-    const profDiv = document.createElement("div");
-    profDiv.className = "se-profit";
-    profDiv.style.cssText = "font-size:12px;text-align:right;color:var(--ink-soft);padding-top:10px;";
-    profDiv.textContent = "—";
-
-    const delBtn = document.createElement("button");
-    delBtn.type = "button"; delBtn.className = "small-btn danger"; delBtn.textContent = "✕";
-    delBtn.onclick = function(){ row.remove(); seUpdateSummary(); };
-
-    row.appendChild(leftBox); row.appendChild(qtyIn); row.appendChild(costIn);
-    row.appendChild(saleIn); row.appendChild(profDiv); row.appendChild(delBtn);
-    document.getElementById("seRows").appendChild(row);
-    seUpdateSummary();
-  };
-
-  window.seProductChanged = function(sel) {
-    const list = (typeof products !== "undefined" && Array.isArray(products)) ? products : [];
-    const row = sel.closest(".se-row"), isNew = sel.value === "__NEW__", sale = row.querySelector(".se-sale");
-    row.querySelector(".se-new-fields").style.display = isNew ? "flex" : "none";
-    if (isNew) { sale.placeholder = "Satış ₺ (zorunlu)"; row.querySelector(".se-new-name").focus(); }
-    else { sale.placeholder = "Satış ₺"; const p = list.find(x => String(x.id) === String(sel.value)); if (p && p.price && !sale.value) sale.value = p.price; }
-    seUpdateSummary();
-  };
-
-  window.saveStockEntries = async function() {
-    const rows = Array.from(document.querySelectorAll(".se-row")), items = [];
-    for (let i = 0; i < rows.length; i++) {
-      const r = rows[i], pid = r.querySelector(".se-product").value, qRaw = r.querySelector(".se-qty").value.trim(), cRaw = r.querySelector(".se-cost").value.trim(), sRaw = r.querySelector(".se-sale").value.trim();
-      if (!pid && !qRaw && !cRaw) continue;
-      const n = i + 1, qty = parseInt(qRaw), cost = parseFloat(cRaw), sale = sRaw === "" ? null : parseFloat(sRaw);
-      if (!pid) return showToast(n + ". satır: ürün seçin veya yeni ürün ekleyin");
-      if (!qty || qty < 1) return showToast(n + ". satır: adet en az 1 olmalı");
-      if (isNaN(cost) || cost < 0) return showToast(n + ". satır: alış fiyatını girin");
-      if (pid === "__NEW__") {
-        const newName = r.querySelector(".se-new-name").value.trim(), newCat = r.querySelector(".se-new-cat").value;
-        if (!newName) return showToast(n + ". satır: yeni ürün adını yazın");
-        if (sale === null || isNaN(sale) || sale <= 0) return showToast(n + ". satır: yeni ürün için satış fiyatı zorunlu");
-        items.push({ is_new: true, product_name: newName, category: newCat, quantity: qty, unit_cost: cost, sale_price: sale });
-      } else {
-        items.push({ is_new: false, product_id: pid, quantity: qty, unit_cost: cost, sale_price: sale });
-      }
-    }
-    if (!items.length) return showToast("En az bir ürün satırı doldurun");
-    const btn = document.getElementById("seSaveBtn"); btn.disabled = true; btn.textContent = "Kaydediliyor…";
-    try {
-      const { data, error } = await sb.rpc("bulk_stock_entry", { p_items: items, p_supplier: document.getElementById("seSupplier").value.trim() || null, p_entry_date: document.getElementById("seDate").value || null });
-      if (error) return showToast("Kaydedilemedi: " + error.message);
+})();
 
 })();
 </script>
