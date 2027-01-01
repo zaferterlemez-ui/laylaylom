@@ -3509,7 +3509,17 @@ window.handleZTSubmit=function(e){e.preventDefault();var i=document.getElementBy
 /* ===== Admin: Güncel Piyasa (döviz/altın) ve Resmi Tatil Bilgisi — ücretsiz açık API'ler ===== */
 (function(){
   "use strict";
-  const MARKET_KEY = "zt_market_cache_v3";
+  const MARKET_KEY = "zt_market_cache_v4";
+  const MARKET_ORDER = ["USD", "EUR", "GRA", "gram-altin", "BRENT"];
+  function normalizeMarketItems(items){
+    return (items || [])
+      .filter(it => it && it.key !== "GBP" && isFinite(it.sell)) // Sterlin gösterilmez
+      .slice()
+      .sort((a, b) => {
+        const ia = MARKET_ORDER.indexOf(a.key), ib = MARKET_ORDER.indexOf(b.key);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+  }
   const MARKET_TTL = 30 * 60 * 1000;
   const TR_SOURCE = "https://finans.truncgil.com/today.json";
 
@@ -3653,7 +3663,7 @@ window.handleZTSubmit=function(e){e.preventDefault();var i=document.getElementBy
     let result = null;
     // 1) Sunucu üzerinden tek istek (Brent petrol dahil)
     try{ result = await fetchMarketViaEdge(); }catch(_){}
-    // 2) Yedek: doğrudan açık veriler (Dolar/Euro/Sterlin/Gram Altın + tatiller)
+    // 2) Yedek: doğrudan açık veriler (Dolar/Euro/Gram Altın + tatiller)
     if (!result){
       try{
         const [market, holidays] = await Promise.all([fetchMarket(), fetchHolidays().catch(() => [])]);
@@ -3661,6 +3671,7 @@ window.handleZTSubmit=function(e){e.preventDefault();var i=document.getElementBy
       }catch(e){ console.warn("Piyasa verisi alinamadi:", e); }
     }
     if (!result) return null;
+    result.market.items = normalizeMarketItems(result.market.items);
     try{ localStorage.setItem(MARKET_KEY, JSON.stringify({ ts: Date.now(), market: result.market, holidays: result.holidays })); }catch(_){}
     return result;
   }
@@ -3673,13 +3684,13 @@ window.handleZTSubmit=function(e){e.preventDefault();var i=document.getElementBy
     renderMarket(data.market, data.holidays);
   };
 
-  // Müşteri sayfası: Dolar/Euro/Brent/Gram Altın + yaklaşan resmi tatiller (katalog üstü şerit)
+  // Müşteri sayfası: Dolar/Euro/Gram Altın/Brent Petrol + yaklaşan resmi tatiller (katalog üstü şerit)
   window.loadPublicMarketInfo = async function(){
     const bar = document.getElementById("publicMarketBar");
     if (!bar) return;
     const data = await getMarketData();
     if (!data) return;
-    const icons = { USD: "💵", EUR: "💶", GBP: "💷", BRENT: "🛢️", "gram-altin": "🪙" };
+    const icons = { USD: "💵", EUR: "💶", BRENT: "🛢️", GRA: "🪙", "gram-altin": "🪙" };
     const chips = (data.market.items || []).filter(it => it && isFinite(it.sell)).map(it => {
       const isUsd = String(it.key || "").toUpperCase() === "BRENT";
       const value = isUsd ? fmtUsd(it.sell) : fmtRate(it.sell);
