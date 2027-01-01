@@ -354,6 +354,7 @@
 </section>
 
   <main>
+    <div id="publicMarketBar" style="display:none;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin:6px 0 0;"></div>
     <div id="katalog" class="section-title">
       <h2>Ürünler</h2>
     </div>
@@ -388,7 +389,6 @@
   </main>
 
   <footer>
-    <div id="publicMarketBar" style="display:none;max-width:1180px;margin:0 auto 14px;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;"></div>
     ztconsept © 2027 · Siparişleriniz için WhatsApp üzerinden bizimle iletişime geçebilirsiniz.
   </footer>
 </div>
@@ -453,7 +453,7 @@
         <div id="ztMarketUpdated" style="font-size:11px;color:var(--ink-soft);"></div>
       </div>
       <div id="ztMarketBody" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;"></div>
-      <div id="ztHolidayInfo" style="margin-top:12px;font-size:13px;color:var(--ink-soft);line-height:1.6;"></div>
+      <div id="ztHolidayInfo" style="margin-top:12px;font-size:13.5px;color:var(--ink);font-weight:700;line-height:1.7;"></div>
     </div>
 
     <div class="stat-card" style="margin-bottom:24px;">
@@ -3509,7 +3509,7 @@ window.handleZTSubmit=function(e){e.preventDefault();var i=document.getElementBy
 /* ===== Admin: Güncel Piyasa (döviz/altın) ve Resmi Tatil Bilgisi — ücretsiz açık API'ler ===== */
 (function(){
   "use strict";
-  const MARKET_KEY = "zt_market_cache_v2";
+  const MARKET_KEY = "zt_market_cache_v3";
   const MARKET_TTL = 30 * 60 * 1000;
   const TR_SOURCE = "https://finans.truncgil.com/today.json";
 
@@ -3523,6 +3523,9 @@ window.handleZTSubmit=function(e){e.preventDefault();var i=document.getElementBy
   }
   function fmtRate(v){
     return isFinite(v) ? v.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ₺" : "—";
+  }
+  function fmtUsd(v){
+    return isFinite(v) ? v.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " $" : "—";
   }
 
   async function fetchMarket(){
@@ -3554,17 +3557,18 @@ window.handleZTSubmit=function(e){e.preventDefault();var i=document.getElementBy
         if (Array.isArray(arr)) all.push(...arr);
       }catch(_){}
     }
-    const today = new Date(); today.setHours(0,0,0,0);
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     const seen = new Set();
     const upcoming = [];
     for (const h of all){
       const date = String(h.date || "");
-      const name = String(h.localName || h.name || "");
-      if (!date) continue;
+      const name = String(h.localName || h.name || "").replace(/\s*\((?:Tentative Date|Tahmini[^)]*)\)\s*/gi, "").trim();
+      if (!date || date < todayStr) continue;
       const key = date + "|" + name;
       if (seen.has(key)) continue;
       seen.add(key);
-      if (new Date(date + "T00:00:00") >= today) upcoming.push({ date, name });
+      upcoming.push({ date, name });
     }
     return upcoming.sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
   }
@@ -3583,12 +3587,18 @@ window.handleZTSubmit=function(e){e.preventDefault();var i=document.getElementBy
   function holidayText(holidays){
     if (!holidays || !holidays.length) return "";
     const t = new Date(); t.setHours(0,0,0,0);
-    return holidays.map(h => {
+    const parts = [];
+    for (const h of holidays){
       const d = new Date(h.date + "T00:00:00");
+      if (isNaN(d.getTime())) continue;
       const days = Math.round((d - t) / 86400000);
+      if (days < 0) continue; // geçmiş tatilleri gösterme
+      const name = String(h.name || "").replace(/\s*\((?:Tentative Date|Tahmini[^)]*)\)\s*/gi, "").trim();
       const when = days === 0 ? "bugün" : days === 1 ? "yarın" : `${days} gün sonra`;
-      return `<span style="white-space:nowrap;">${d.toLocaleDateString("tr-TR")} ${escapeHtml(h.name)} <span style="color:var(--ink-soft);">(${when})</span></span>`;
-    }).join(" · ");
+      parts.push(`<span style="white-space:nowrap;">${d.toLocaleDateString("tr-TR")} ${escapeHtml(name)} <span style="opacity:.75;font-weight:600;">(${when})</span></span>`);
+      if (parts.length >= 3) break;
+    }
+    return parts.join(" · ");
   }
 
   function changeIsUp(change){
@@ -3608,9 +3618,11 @@ window.handleZTSubmit=function(e){e.preventDefault();var i=document.getElementBy
         const change = it.change || "";
         const up = changeIsUp(change);
         const hasBuy = it.buy !== null && it.buy !== undefined && isFinite(it.buy);
+        const isUsd = String(it.key || "").toUpperCase() === "BRENT";
+        const valueText = isUsd ? fmtUsd(it.sell) : fmtRate(it.sell);
         return `<div style="background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;">
           <div style="font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">${escapeHtml(it.label)}</div>
-          <div style="font-family:'Fraunces',serif;font-size:20px;font-weight:600;">${fmtRate(it.sell)}</div>
+          <div style="font-family:'Fraunces',serif;font-size:20px;font-weight:600;">${valueText}</div>
           <div style="font-size:11.5px;color:var(--ink-soft);margin-top:2px;">${hasBuy ? `Alış ${fmtRate(it.buy)}` : ""}${change ? `${hasBuy ? " · " : ""}<span style="color:${up ? "#2a8a4a" : "var(--accent-dark)"};font-weight:700;">${escapeHtml(change)}</span>` : ""}</div>
         </div>`;
       }).join("");
@@ -3662,7 +3674,7 @@ window.handleZTSubmit=function(e){e.preventDefault();var i=document.getElementBy
     renderMarket(data.market, data.holidays);
   };
 
-  // Müşteri sayfası: Dolar kuru + yaklaşan resmi tatiller (footer üstü şerit)
+  // Müşteri sayfası: Dolar kuru + yaklaşan resmi tatiller (katalog üstü şerit)
   window.loadPublicMarketInfo = async function(){
     const bar = document.getElementById("publicMarketBar");
     if (!bar) return;
@@ -3673,11 +3685,11 @@ window.handleZTSubmit=function(e){e.preventDefault();var i=document.getElementBy
     if (usd && isFinite(usd.sell)){
       const change = usd.change || "";
       const up = changeIsUp(change);
-      chips.push(`<span style="display:inline-flex;align-items:center;gap:6px;background:var(--bg-card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:12.5px;font-weight:600;">💵 Dolar: ${fmtRate(usd.sell)}${change ? ` <span style="color:${up ? "#2a8a4a" : "var(--accent-dark)"};">${escapeHtml(change)}</span>` : ""}</span>`);
+      chips.push(`<span style="display:inline-flex;align-items:center;gap:6px;background:var(--bg-card);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700;color:var(--ink);">💵 Dolar: ${fmtRate(usd.sell)}${change ? ` <span style="color:${up ? "#2a8a4a" : "var(--accent-dark)"};">${escapeHtml(change)}</span>` : ""}</span>`);
     }
     const holTxt = holidayText(data.holidays);
     if (holTxt){
-      chips.push(`<span style="display:inline-flex;align-items:center;gap:6px;background:var(--bg-card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:12.5px;font-weight:600;flex-wrap:wrap;justify-content:center;">🗓️ Resmi tatiller: ${holTxt}</span>`);
+      chips.push(`<span style="display:inline-flex;align-items:center;gap:6px;background:var(--bg-card);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700;color:var(--ink);flex-wrap:wrap;justify-content:center;">🗓️ Resmi tatiller: ${holTxt}</span>`);
     }
     if (!chips.length) return;
     bar.innerHTML = chips.join("");
