@@ -3951,20 +3951,43 @@ window.appendZTMessage=function(s,txt,typ,img){
     b.style.cssText="margin-top:8px;width:100%;background:#C1443C;color:#fff;padding:8px;border-radius:8px;font-weight:600;font-size:12px;";
     b.onclick=function(){addReqFromChat(rn,b);};r.appendChild(b);
   }
+  if(!u&&Array.isArray(products)){
+    var low=clean.toLocaleLowerCase("tr");
+    products.filter(function(p){return p.name&&p.name.length>=4&&low.includes(p.name.toLocaleLowerCase("tr"));}).slice(0,3).forEach(function(p){
+      var c=document.createElement("div");c.style.cssText="display:flex;align-items:center;gap:8px;background:#FFFDF9;border:1px solid #EAD4C5;border-radius:10px;padding:7px;margin-top:8px;";
+      var im=document.createElement("img");im.src=(Array.isArray(p.images)&&p.images[0])?p.images[0]:(p.image_url||"");im.style.cssText="width:44px;height:44px;object-fit:cover;border-radius:6px;cursor:pointer;";im.onclick=function(){openProductDetail(p.id);};
+      var inf=document.createElement("div");inf.style.cssText="flex:1;min-width:0;cursor:pointer;font-size:12px;";inf.onclick=function(){openProductDetail(p.id);};inf.textContent=p.name+" • "+formatPrice(p.price);
+      var btn=document.createElement("button");btn.type="button";btn.textContent=(p.stock!==null&&p.stock<=0)?"İste":"+ Sepet";btn.style.cssText="background:#2B241D;color:#fff;border-radius:8px;padding:6px 10px;font-size:11px;";
+      btn.onclick=function(){(p.stock!==null&&p.stock<=0)?requestRestockProduct(p.id):addToCart(p.id);};
+      c.append(im,inf,btn);r.appendChild(c);
+    });
+  }
   l.appendChild(r);l.scrollTop=l.scrollHeight;
   if(!u&&ztTts&&window.speechSynthesis){window.speechSynthesis.cancel();var ut=new SpeechSynthesisUtterance(clean.replace(/[*#_`]/g,""));ut.lang="tr-TR";window.speechSynthesis.speak(ut);}
   return r;
 };
+
 window.sendZTMessage=async function(txt){
   var c=(txt||"").trim(),b64=ztImgB64,iu=ztImgUrl;if(!c&&!b64)return;
   clearZTChatImage();appendZTMessage("user",c||"📷 Fotoğraf ara",false,iu);
   var tp=appendZTMessage("bot","",true),rep=null;
-  var cat=(Array.isArray(products)?products:[]).slice(0,20).map(function(p){return "- "+p.name+" ("+(p.category||"Genel")+"): "+formatPrice(p.price)+(p.description?" | "+p.description.slice(0,80):"");}).join("\n");
+  var list=Array.isArray(products)?products:[];
+  var words=c.toLocaleLowerCase("tr").split(/[^a-zçğıöşü0-9]+/).filter(function(w){return w.length>=3;});
+  var ranked=list.map(function(p){
+    var hay=(p.name+" "+(p.category||"")+" "+(p.description||"")).toLocaleLowerCase("tr");
+    var sc=(p.stock===null||p.stock>0)?1:0;
+    words.forEach(function(w){if(hay.includes(w))sc+=5;});
+    return {p:p,sc:sc};
+  }).sort(function(a,b){return b.sc-a.sc;}).slice(0,25);
+  var cat=ranked.map(function(x){
+    var p=x.p,st=(p.stock!==null&&p.stock<=0)?"Tükendi":(p.stock?"Stok:"+p.stock:"Stokta");
+    return "- "+p.name+" ("+(p.category||"Genel")+"): "+formatPrice(p.price)+" ["+st+"]"+(p.description?" | "+p.description.slice(0,80):"");
+  }).join("\n");
   try{var res=await sb.functions.invoke("zt-asistan",{body:{message:c,catalogContext:cat,imageBase64:b64}});if(!res.error&&res.data&&res.data.reply)rep=res.data.reply;}catch(_){}
   if(tp)tp.remove();
   appendZTMessage("bot",rep||"Katalogdaki ürünleri yukarıdan inceleyebilir veya WhatsApp'tan bize ulaşabilirsiniz.");
 };
-window.handleZTSubmit=function(e){e.preventDefault();var i=document.getElementById("ztChatInput");if(!i)return;var v=i.value;i.value="";sendZTMessage(v);};
+
 </script>
 
 
