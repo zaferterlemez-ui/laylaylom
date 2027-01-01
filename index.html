@@ -3540,7 +3540,6 @@ window.handleZTSubmit=function(e){e.preventDefault();var i=document.getElementBy
     const items = [
       { key: "USD", label: "Dolar", ...pick("USD") },
       { key: "EUR", label: "Euro", ...pick("EUR") },
-      { key: "GBP", label: "Sterlin", ...pick("GBP") },
       { key: "gram-altin", label: "Gram Altın", ...pick("gram-altin") },
     ].filter(x => x && isFinite(x.sell));
     return { updated: String(d.Update_Date || ""), items };
