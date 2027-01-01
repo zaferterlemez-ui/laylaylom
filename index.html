@@ -3538,9 +3538,9 @@ window.handleZTSubmit=function(e){e.preventDefault();var i=document.getElementBy
       return { buy: parseTrNumber(o["Alış"]), sell: parseTrNumber(o["Satış"]), change: String(o["Değişim"] || "") };
     };
     const items = [
-      { key: "USD", label: "Dolar (USD/TRY)", ...pick("USD") },
-      { key: "EUR", label: "Euro (EUR/TRY)", ...pick("EUR") },
-      { key: "GBP", label: "Sterlin (GBP/TRY)", ...pick("GBP") },
+      { key: "USD", label: "Dolar", ...pick("USD") },
+      { key: "EUR", label: "Euro", ...pick("EUR") },
+      { key: "GBP", label: "Sterlin", ...pick("GBP") },
       { key: "gram-altin", label: "Gram Altın", ...pick("gram-altin") },
     ].filter(x => x && isFinite(x.sell));
     return { updated: String(d.Update_Date || ""), items };
@@ -3674,19 +3674,21 @@ window.handleZTSubmit=function(e){e.preventDefault();var i=document.getElementBy
     renderMarket(data.market, data.holidays);
   };
 
-  // Müşteri sayfası: Dolar kuru + yaklaşan resmi tatiller (katalog üstü şerit)
+  // Müşteri sayfası: Dolar/Euro/Sterlin/Brent/Gram Altın + yaklaşan resmi tatiller (katalog üstü şerit)
   window.loadPublicMarketInfo = async function(){
     const bar = document.getElementById("publicMarketBar");
     if (!bar) return;
     const data = await getMarketData();
     if (!data) return;
-    const usd = data.market.items.find(x => x.key === "USD");
-    const chips = [];
-    if (usd && isFinite(usd.sell)){
-      const change = usd.change || "";
+    const icons = { USD: "💵", EUR: "💶", GBP: "💷", BRENT: "🛢️", "gram-altin": "🪙" };
+    const chips = (data.market.items || []).filter(it => it && isFinite(it.sell)).map(it => {
+      const isUsd = String(it.key || "").toUpperCase() === "BRENT";
+      const value = isUsd ? fmtUsd(it.sell) : fmtRate(it.sell);
+      const change = it.change || "";
       const up = changeIsUp(change);
-      chips.push(`<span style="display:inline-flex;align-items:center;gap:6px;background:var(--bg-card);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700;color:var(--ink);">💵 Dolar: ${fmtRate(usd.sell)}${change ? ` <span style="color:${up ? "#2a8a4a" : "var(--accent-dark)"};">${escapeHtml(change)}</span>` : ""}</span>`);
-    }
+      const icon = icons[it.key] || (it.key === "GRA" ? "🪙" : "📊");
+      return `<span style="display:inline-flex;align-items:center;gap:6px;background:var(--bg-card);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700;color:var(--ink);">${icon} ${escapeHtml(it.label)}: ${value}${change ? ` <span style="color:${up ? "#2a8a4a" : "var(--accent-dark)"};">${escapeHtml(change)}</span>` : ""}</span>`;
+    });
     const holTxt = holidayText(data.holidays);
     if (holTxt){
       chips.push(`<span style="display:inline-flex;align-items:center;gap:6px;background:var(--bg-card);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700;color:var(--ink);flex-wrap:wrap;justify-content:center;">🗓️ Resmi tatiller: ${holTxt}</span>`);
