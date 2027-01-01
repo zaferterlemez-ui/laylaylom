@@ -3987,6 +3987,31 @@ window.sendZTMessage=async function(txt){
   if(tp)tp.remove();
   appendZTMessage("bot",rep||"Katalogdaki ürünleri yukarıdan inceleyebilir veya WhatsApp'tan bize ulaşabilirsiniz.");
 };
+(function(){
+  var b=document.getElementById("ztChatBox");
+  if(!b||!b.firstElementChild)return;
+  var h=b.firstElementChild,sx=0,sy=0,il=0,it=0;
+  h.style.cursor="grab";h.style.userSelect="none";
+  var down=function(e){
+    if(e.target.tagName==="BUTTON")return;
+    var p=e.touches?e.touches[0]:e,r=b.getBoundingClientRect();
+    b.style.bottom="auto";b.style.right="auto";b.style.left=r.left+"px";b.style.top=r.top+"px";
+    sx=p.clientX;sy=p.clientY;il=r.left;it=r.top;
+    document.addEventListener("mousemove",move);document.addEventListener("mouseup",up);
+    document.addEventListener("touchmove",move,{passive:false});document.addEventListener("touchend",up);
+  };
+  var move=function(e){
+    if(e.cancelable)e.preventDefault();
+    var p=e.touches?e.touches[0]:e;
+    b.style.left=Math.max(0,Math.min(il+(p.clientX-sx),window.innerWidth-b.offsetWidth))+"px";
+    b.style.top=Math.max(0,Math.min(it+(p.clientY-sy),window.innerHeight-b.offsetHeight))+"px";
+  };
+  var up=function(){
+    document.removeEventListener("mousemove",move);document.removeEventListener("mouseup",up);
+    document.removeEventListener("touchmove",move);document.removeEventListener("touchend",up);
+  };
+  h.addEventListener("mousedown",down);h.addEventListener("touchstart",down,{passive:true});
+})();
 
 </script>
 
