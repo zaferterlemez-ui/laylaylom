@@ -59,6 +59,7 @@
     position:sticky;top:0;z-index:40;
     background:var(--bg);
     border-bottom:1px solid var(--line);
+    box-shadow:0 2px 10px rgba(43,36,29,.06);
     padding:18px 28px;
     display:flex;align-items:center;justify-content:space-between;
   }
@@ -817,7 +818,7 @@ function renderCategoryBar(){
 
   const newCount = products.filter(isNewProduct).length;
   const soldOutCount = products.filter(p => p.stock !== null && p.stock !== undefined && p.stock <= 0).length;
-  const bestSellerCount = products.filter(p => (p.sold_count||0) > 0).length;
+  const bestSellerCount = products.filter(p => (p.sold_count||0) >= 3).length;
 
   const pills = [
     `<button class="cat-pill ${activeCategory==='Tümü'?'active':''}" onclick="filterCategory('Tümü')">Tümü <span class="count">${products.length}</span></button>`,
@@ -907,7 +908,7 @@ function renderGrid(){
     : activeCategory === "__NEW__"
       ? baseList.filter(isNewProduct)
       : activeCategory === "__BESTSELLER__"
-        ? baseList.filter(p => (p.sold_count||0) > 0).sort((a,b) => (b.sold_count||0)-(a.sold_count||0))
+        ? baseList.filter(p => (p.sold_count||0) >= 3).sort((a,b) => (b.sold_count||0)-(a.sold_count||0))
         : activeCategory === "__FAVORITES__"
           ? baseList.filter(p => favorites.includes(p.id))
           : baseList.filter(p => (p.category || "Genel").trim() === activeCategory)
