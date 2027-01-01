@@ -446,6 +446,16 @@
       <div class="stat-card"><div class="label">Ürün Sayısı</div><div class="value" id="statProducts">0</div></div>
     </div>
 
+    <div class="stat-card" id="ztMarketCard" style="margin-bottom:24px;display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <div class="label" style="margin:0;">💹 Güncel Piyasa ve Tatil Bilgisi</div>
+        <div id="ztMarketUpdated" style="font-size:11px;color:var(--ink-soft);"></div>
+      </div>
+      <div id="ztMarketBody" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;"></div>
+      <div id="ztHolidayInfo" style="margin-top:12px;font-size:13px;color:var(--ink-soft);line-height:1.6;"></div>
+      <div style="font-size:11px;color:var(--ink-soft);margin-top:8px;">Kaynak: finans.truncgil.com (döviz/altın) · date.nager.at (resmi tatiller) · Bilgi amaçlıdır, fiyatlandırma için tek referans değildir.</div>
+    </div>
+
     <div class="stat-card" style="margin-bottom:24px;">
       <div class="label" style="margin-bottom:10px;">Kota Durumu (tahmini)</div>
       <div id="quotaAlert" style="display:none;background:#fdecea;color:#8a1f17;border:1px solid #f3b9b3;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:12px;line-height:1.5;"></div>
@@ -516,6 +526,7 @@
           <input class="field" id="pPrice" placeholder="Satış Fiyatı (₺)" type="number">
           <input class="field" id="pCost" placeholder="Maliyet (₺)" type="number">
           <input class="field" id="pStock" placeholder="Stok adedi" type="number">
+          <div class="full" id="ztRateHint" style="font-size:12px;color:var(--ink-soft);margin-top:-2px;"></div>
           <select class="field full" id="pCategory">
             <option value="Giyim & Ayakkabı">Giyim &amp; Ayakkabı</option>
             <option value="Parfüm & Kozmetik">Parfüm &amp; Kozmetik</option>
@@ -1322,6 +1333,7 @@ async function loadAdminData(){
       : "Henüz yeterli veri yok.";
   }
   loadQuotaStatus();
+  if (typeof loadMarketInfo === "function") loadMarketInfo();
 }
 
 function renderAdminProducts(){
@@ -3490,6 +3502,135 @@ window.handleZTSubmit=function(e){e.preventDefault();var i=document.getElementBy
     const firstName = String(o.customer_name || "").trim().split(/\s+/)[0] || "";
     const msg = `Merhaba${firstName ? " " + firstName : ""}, ztconsept siparişiniz teslime hazır, bugün elden teslim edebilirim.`;
     window.open(`https://wa.me/${digits}?text=${encodeURIComponent(msg)}`, "_blank");
+  };
+})();
+</script>
+<script>
+/* ===== Admin: Güncel Piyasa (döviz/altın) ve Resmi Tatil Bilgisi — ücretsiz açık API'ler ===== */
+(function(){
+  "use strict";
+  const MARKET_KEY = "zt_market_cache_v1";
+  const MARKET_TTL = 30 * 60 * 1000;
+  const TR_SOURCE = "https://finans.truncgil.com/today.json";
+
+  function parseTrNumber(v){
+    if (typeof v === "number") return v;
+    let s = String(v ?? "").trim().replace(/[^\d.,-]/g, "");
+    if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+    else if ((s.match(/\./g) || []).length > 1) s = s.replace(/\./g, "");
+    const n = parseFloat(s);
+    return isFinite(n) ? n : NaN;
+  }
+  function fmtRate(v){
+    return isFinite(v) ? v.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ₺" : "—";
+  }
+
+  async function fetchMarket(){
+    const res = await fetch(TR_SOURCE, { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const d = await res.json();
+    const pick = (key) => {
+      const o = d && d[key];
+      if (!o) return null;
+      return { buy: parseTrNumber(o["Alış"]), sell: parseTrNumber(o["Satış"]), change: String(o["Değişim"] || "") };
+    };
+    const items = [
+      { key: "USD", label: "Dolar (USD/TRY)", ...pick("USD") },
+      { key: "EUR", label: "Euro (EUR/TRY)", ...pick("EUR") },
+      { key: "GBP", label: "Sterlin (GBP/TRY)", ...pick("GBP") },
+      { key: "gram-altin", label: "Gram Altın", ...pick("gram-altin") },
+    ].filter(x => x && isFinite(x.sell));
+    return { updated: String(d.Update_Date || ""), items };
+  }
+
+  async function fetchHolidays(){
+    const y = new Date().getFullYear();
+    const all = [];
+    for (const year of [y, y + 1]){
+      try{
+        const r = await fetch(`https://date.nager.at/api/v3/PublicHolidays/${year}/TR`, { cache: "no-store" });
+        if (!r.ok) continue;
+        const arr = await r.json();
+        if (Array.isArray(arr)) all.push(...arr);
+      }catch(_){}
+    }
+    const today = new Date(); today.setHours(0,0,0,0);
+    const seen = new Set();
+    const upcoming = [];
+    for (const h of all){
+      const date = String(h.date || "");
+      const name = String(h.localName || h.name || "");
+      if (!date) continue;
+      const key = date + "|" + name;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (new Date(date + "T00:00:00") >= today) upcoming.push({ date, name });
+    }
+    return upcoming.sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
+  }
+
+  function updateRateHint(market){
+    const hint = document.getElementById("ztRateHint");
+    if (!hint || !market || !market.items) return;
+    const usd = market.items.find(x => x.key === "USD");
+    const eur = market.items.find(x => x.key === "EUR");
+    const parts = [];
+    if (usd && isFinite(usd.sell)) parts.push(`1 $ = ${fmtRate(usd.sell)}`);
+    if (eur && isFinite(eur.sell)) parts.push(`1 € = ${fmtRate(eur.sell)}`);
+    hint.textContent = parts.length ? `💱 Güncel kur (bilgi): ${parts.join(" · ")}` : "";
+  }
+
+  function renderMarket(market, holidays){
+    const card = document.getElementById("ztMarketCard");
+    if (!card || !market || !market.items || !market.items.length) return;
+    card.style.display = "block";
+    const upd = document.getElementById("ztMarketUpdated");
+    if (upd) upd.textContent = market.updated ? `Güncelleme: ${market.updated}` : "";
+    const body = document.getElementById("ztMarketBody");
+    if (body){
+      body.innerHTML = market.items.map(it => {
+        const change = it.change || "";
+        const up = !change.trim().startsWith("-");
+        return `<div style="background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;">
+          <div style="font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">${escapeHtml(it.label)}</div>
+          <div style="font-family:'Fraunces',serif;font-size:20px;font-weight:600;">${fmtRate(it.sell)}</div>
+          <div style="font-size:11.5px;color:var(--ink-soft);margin-top:2px;">Alış ${fmtRate(it.buy)}${change ? ` · <span style="color:${up ? "#2a8a4a" : "var(--accent-dark)"};font-weight:700;">${escapeHtml(change)}</span>` : ""}</div>
+        </div>`;
+      }).join("");
+    }
+    const hol = document.getElementById("ztHolidayInfo");
+    if (hol){
+      if (!holidays || !holidays.length){ hol.innerHTML = ""; }
+      else {
+        const t = new Date(); t.setHours(0,0,0,0);
+        hol.innerHTML = "🗓️ <b>Yaklaşan resmi tatiller:</b> " + holidays.map(h => {
+          const d = new Date(h.date + "T00:00:00");
+          const days = Math.round((d - t) / 86400000);
+          const when = days === 0 ? "bugün" : days === 1 ? "yarın" : `${days} gün sonra`;
+          return `<span style="white-space:nowrap;">${d.toLocaleDateString("tr-TR")} ${escapeHtml(h.name)} <span style="color:var(--ink-soft);">(${when})</span></span>`;
+        }).join(" · ");
+      }
+    }
+    updateRateHint(market);
+  }
+
+  window.loadMarketInfo = async function(){
+    const card = document.getElementById("ztMarketCard");
+    if (!card) return;
+    let cached = null;
+    try{ cached = JSON.parse(localStorage.getItem(MARKET_KEY) || "null"); }catch(_){}
+    if (cached && cached.ts && Date.now() - cached.ts < MARKET_TTL && cached.market && cached.market.items && cached.market.items.length){
+      renderMarket(cached.market, cached.holidays || []);
+      return;
+    }
+    try{
+      const [market, holidays] = await Promise.all([fetchMarket(), fetchHolidays().catch(() => [])]);
+      if (!market.items.length) return;
+      try{ localStorage.setItem(MARKET_KEY, JSON.stringify({ ts: Date.now(), market, holidays })); }catch(_){}
+      renderMarket(market, holidays);
+    }catch(e){
+      console.warn("Piyasa verisi alinamadi:", e);
+    }
   };
 })();
 </script>
