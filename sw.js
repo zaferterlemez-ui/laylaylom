@@ -1,6 +1,6 @@
 /* ztconsept Service Worker — yalnızca aynı origin (site) isteklerini yönetir.
    Supabase API / storage, Google Fonts, QR ve AI servisleri kapsam dışıdır. */
-const CACHE = "ztconsept-v2";
+const CACHE = "ztconsept-v3";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./apple-touch-icon.png", "./og-image.png"];
 
 self.addEventListener("install", (event) => {
