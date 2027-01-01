@@ -3832,7 +3832,7 @@ window.fillProductWithZT = async function () {
 </script>
 </html>
 <div id="ztChatBox" style="display:none;position:fixed;bottom:24px;right:24px;width:min(390px,calc(100vw - 24px));max-height:580px;background:#fff;border:1px solid #EAD4C5;border-radius:18px;box-shadow:0 18px 42px rgba(43,36,29,.25);z-index:95;flex-direction:column;overflow:hidden;font-family:'Work Sans',sans-serif;">
-  <div style="background:#2B241D;color:#fff;padding:13px 16px;display:flex;align-items:center;justify-content:space-between;">
+  <div id="ztChatHeader" style="background:#2B241D;color:#fff;padding:13px 16px;display:flex;align-items:center;justify-content:space-between;cursor:grab;user-select:none;">
     <div><b style="font-size:15px;">✨ ZT Asistan</b><div style="font-size:11px;opacity:.8;">Sesli &amp; Görselli Katalog Yardımcısı</div></div>
     <div style="display:flex;gap:6px;">
       <button type="button" id="ztTtsBtn" onclick="toggleZTTts()" style="background:rgba(255,255,255,.15);color:#fff;border-radius:999px;padding:4px 9px;font-size:13px;">🔇</button>
@@ -3855,179 +3855,15 @@ window.fillProductWithZT = async function () {
 </div>
 <script>
 var ztInit=false,ztImgB64=null,ztImgUrl=null,ztTts=false,ztRec=null,ztListen=false;
-var ZT_QR=[
-  {l:"⚖️ Karşılaştır",m:"En popüler 2 ürünü fiyat ve özellik olarak karşılaştırır mısın?"},
-  {l:"🎁 Hediye Öner",m:"1000 TL bütçeye kadar alınabilecek en mantıklı hediye seçenekleri neler?"},
-  {l:"💳 Ödeme",m:"Ödeme seçenekleri ve teslimat nasıl oluyor?"},
-  {l:"📦 Ürünler",m:"Katalogda hangi ürünler ve fiyatlar var?"}
-];
-window.toggleZTChat=function(f){
-  var b=document.getElementById("ztChatBox");if(!b)return;
-  var o=typeof f==="boolean"?f:(b.style.display==="none"||b.style.display==="");
-  b.style.display=o?"flex":"none";
-  if(o&&!ztInit){
-    ztInit=true;
-    var w=document.getElementById("ztQuickReplies");
-    if(w)w.innerHTML=ZT_QR.map(function(x,i){return '<button type="button" onclick="sendZTMessage(ZT_QR['+i+'].m)" style="background:#fff;border:1px solid #EAD4C5;border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:600;">'+x.l+'</button>';}).join("");
-    appendZTMessage("bot","Merhaba! 🎙️ Mikrofona basarak konuşabilir, 📷 fotoğraf yükleyip arayabilir veya ürünleri karşılaştırmamı isteyebilirsin.");
-  }
-};
-window.toggleZTTts=function(){
-  ztTts=!ztTts;var b=document.getElementById("ztTtsBtn");if(b)b.textContent=ztTts?"🔊":"🔇";
-  if(!ztTts&&window.speechSynthesis)window.speechSynthesis.cancel();
-  showToast(ztTts?"🔊 Sesli yanıt açıldı":"🔇 Sesli yanıt kapatıldı");
-};
-window.toggleZTVoice=function(){
-  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR)return showToast("Tarayıcınız sesli komutu desteklemiyor");
-  var mb=document.getElementById("ztMicBtn");
-  if(ztListen&&ztRec){ztRec.stop();return;}
-  ztRec=new SR();
-  ztRec.lang="tr-TR";
-  ztRec.interimResults=false;
-  ztRec.maxAlternatives=1;
-  ztRec.onstart=function(){
-    ztListen=true;
-    if(mb){mb.style.background="#C1443C";mb.style.color="#fff";mb.textContent="⏹️";}
-    showToast("🎙️ Dinliyorum, konuşun...");
-  };
-  ztRec.onresult=function(e){
-    var t=e.results[0][0].transcript;
-    if(t){
-      ztTts=true;
-      var tb=document.getElementById("ztTtsBtn");
-      if(tb)tb.textContent="🔊";
-      sendZTMessage(t);
-    }
-  };
-  ztRec.onerror=function(ev){
-    var err=ev&&ev.error?ev.error:"bilinmeyen";
-    if(err==="not-allowed")showToast("⚠️ Mikrofon izni engellendi (Adres çubuğundan izin verin)");
-    else if(err==="no-speech")showToast("⚠️ Ses duyulmadı, mikrofona yakın konuşun");
-    else if(err==="audio-capture")showToast("⚠️ Cihazda mikrofon bulunamadı");
-    else showToast("⚠️ Ses hatası: "+err);
-  };
-  ztRec.onend=function(){
-    ztListen=false;
-    if(mb){mb.style.background="#FAF7F0";mb.style.color="#2B241D";mb.textContent="🎙️";}
-  };
-  try{ztRec.start();}catch(e){showToast("Mikrofon başlatılamadı: "+e.message);}
-};
-
-window.handleZTChatImage=function(ev){
-  var f=ev.target.files&&ev.target.files[0];ev.target.value="";if(!f)return;
-  var r=new FileReader();
-  r.onload=function(e){
-    var img=new Image();
-    img.onload=function(){
-      var cv=document.createElement("canvas"),sc=Math.min(1,700/Math.max(img.width,img.height));
-      cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);
-      cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
-      var u=cv.toDataURL("image/jpeg",0.8);ztImgUrl=u;ztImgB64=u.split(",")[1];
-      document.getElementById("ztChatImgPreview").src=u;
-      document.getElementById("ztChatImgBar").style.display="flex";
-    };img.src=e.target.result;
-  };r.readAsDataURL(f);
-};
+var ZT_QR=new Array({l:"⚖️ Karşılaştır",m:"En popüler 2 ürünü fiyat ve özellik olarak karşılaştırır mısın?"},{l:"🎁 Hediye Öner",m:"1000 TL bütçeye kadar alınabilecek en mantıklı hediye seçenekleri neler?"},{l:"💳 Ödeme",m:"Ödeme seçenekleri ve teslimat nasıl oluyor?"},{l:"📦 Ürünler",m:"Katalogda hangi ürünler ve fiyatlar var?"});
+window.toggleZTChat=function(f){var b=document.getElementById("ztChatBox");if(!b)return;var o=typeof f==="boolean"?f:(b.style.display==="none"||b.style.display==="");b.style.display=o?"flex":"none";if(o&&!ztInit){ztInit=true;var w=document.getElementById("ztQuickReplies");if(w){w.innerHTML="";ZT_QR.forEach(function(x){var btn=document.createElement("button");btn.type="button";btn.textContent=x.l;btn.style.cssText="background:#fff;border:1px solid #EAD4C5;border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:600;";btn.onclick=function(){sendZTMessage(x.m);};w.appendChild(btn);});}appendZTMessage("bot","Merhaba! 🎙️ Mikrofona basarak konuşabilir, 📷 fotoğraf yükleyip arayabilir veya ürünleri karşılaştırmamı isteyebilirsin.");}};
+window.toggleZTTts=function(){ztTts=!ztTts;var b=document.getElementById("ztTtsBtn");if(b)b.textContent=ztTts?"🔊":"🔇";if(!ztTts&&window.speechSynthesis)window.speechSynthesis.cancel();showToast(ztTts?"🔊 Sesli yanıt açıldı":"🔇 Sesli yanıt kapatıldı");};
+window.toggleZTVoice=function(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return showToast("Tarayıcınız sesli komutu desteklemiyor");var mb=document.getElementById("ztMicBtn");if(ztListen&&ztRec){ztRec.stop();return;}ztRec=new SR();ztRec.lang="tr-TR";ztRec.onstart=function(){ztListen=true;if(mb){mb.style.background="#C1443C";mb.style.color="#fff";mb.textContent="⏹️";}showToast("🎙️ Dinliyorum...");};ztRec.onresult=function(e){var t=e.results.item(0).item(0).transcript;if(t){ztTts=true;var tb=document.getElementById("ztTtsBtn");if(tb)tb.textContent="🔊";sendZTMessage(t);}};ztRec.onerror=function(ev){var err=ev&&ev.error?ev.error:"hata";if(err==="not-allowed")showToast("⚠️ Mikrofon izni engellendi");else if(err==="audio-capture")showToast("⚠️ Cihazda mikrofon bulunamadı");else showToast("⚠️ Ses algılanamadı");};ztRec.onend=function(){ztListen=false;if(mb){mb.style.background="#FAF7F0";mb.style.color="#2B241D";mb.textContent="🎙️";}};try{ztRec.start();}catch(e){showToast("Mikrofon başlatılamadı");}};
+window.handleZTChatImage=function(ev){var f=ev.target.files&&ev.target.files.item(0);ev.target.value="";if(!f)return;var r=new FileReader();r.onload=function(e){var img=new Image();img.onload=function(){var cv=document.createElement("canvas"),sc=Math.min(1,700/Math.max(img.width,img.height));cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);var u=cv.toDataURL("image/jpeg",0.8);ztImgUrl=u;ztImgB64=u.split(",").at(1);document.getElementById("ztChatImgPreview").src=u;document.getElementById("ztChatImgBar").style.display="flex";};img.src=e.target.result;};r.readAsDataURL(f);};
 window.clearZTChatImage=function(){ztImgB64=null;ztImgUrl=null;var b=document.getElementById("ztChatImgBar");if(b)b.style.display="none";};
-window.addReqFromChat=async function(name,btn){
-  btn.disabled=true;btn.textContent="Ekleniyor…";
-  var res=await sb.from("product_requests").insert({name:name,image_url:"",description:"ZT Asistan talebi"}).select().single();
-  if(!res.error){
-    if(res.data)try{await sb.from("product_request_votes").insert({request_id:res.data.id,voter_id:getVoterId()});}catch(_){}
-    btn.textContent="✓ Oylamaya Eklendi";btn.style.background="#2a8a4a";
-    showToast("🗳️ "+name+" oylama listesine eklendi!");
-    if(typeof loadPublicRequests==="function")loadPublicRequests();
-  }else{btn.disabled=false;btn.textContent="Hata oluştu";}
-};
-window.appendZTMessage=function(s,txt,typ,img){
-  var l=document.getElementById("ztChatMessages"),r=document.createElement("div"),u=s==="user";
-  r.style.cssText="align-self:"+(u?"flex-end":"flex-start")+";max-width:88%;background:"+(u?"#2B241D":"#fff")+";color:"+(u?"#fff":"#2B241D")+";border:"+(u?"none":"1px solid #EAD4C5")+";padding:10px 13px;border-radius:14px;";
-  if(typ){r.innerHTML="<em>Analiz ediliyor…</em>";l.appendChild(r);l.scrollTop=l.scrollHeight;return r;}
-  var raw=String(txt||""),m=raw.match(/\[\[TALEP:([^\]]+)\]\]/),clean=raw.replace(/\[\[(?:URUN|TALEP):[^\]]+\]\]/g,"").trim();
-  r.innerHTML=(img?'<img src="'+img+'" style="width:110px;height:110px;object-fit:cover;border-radius:8px;margin-bottom:6px;display:block;">':'')+escapeHtml(clean).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\n/g,"<br>");
-  if(!u&&m&&m[1]){
-    var rn=m[1].trim(),b=document.createElement("button");b.type="button";b.textContent='🗳️ "'+rn+'" Oylamaya Ekle';
-    b.style.cssText="margin-top:8px;width:100%;background:#C1443C;color:#fff;padding:8px;border-radius:8px;font-weight:600;font-size:12px;";
-    b.onclick=function(){addReqFromChat(rn,b);};r.appendChild(b);
-  }
-  if(!u&&Array.isArray(products)){
-    var low=clean.toLocaleLowerCase("tr");
-    products.filter(function(p){return p.name&&p.name.length>=4&&low.includes(p.name.toLocaleLowerCase("tr"));}).slice(0,3).forEach(function(p){
-      var c=document.createElement("div");c.style.cssText="display:flex;align-items:center;gap:8px;background:#FFFDF9;border:1px solid #EAD4C5;border-radius:10px;padding:7px;margin-top:8px;";
-      var im=document.createElement("img");im.src=(Array.isArray(p.images)&&p.images[0])?p.images[0]:(p.image_url||"");im.style.cssText="width:44px;height:44px;object-fit:cover;border-radius:6px;cursor:pointer;";im.onclick=function(){openProductDetail(p.id);};
-      var inf=document.createElement("div");inf.style.cssText="flex:1;min-width:0;cursor:pointer;font-size:12px;";inf.onclick=function(){openProductDetail(p.id);};inf.textContent=p.name+" • "+formatPrice(p.price);
-      var btn=document.createElement("button");btn.type="button";btn.textContent=(p.stock!==null&&p.stock<=0)?"İste":"+ Sepet";btn.style.cssText="background:#2B241D;color:#fff;border-radius:8px;padding:6px 10px;font-size:11px;";
-      btn.onclick=function(){(p.stock!==null&&p.stock<=0)?requestRestockProduct(p.id):addToCart(p.id);};
-      c.append(im,inf,btn);r.appendChild(c);
-    });
-  }
-  l.appendChild(r);l.scrollTop=l.scrollHeight;
-  if(!u&&ztTts&&window.speechSynthesis){window.speechSynthesis.cancel();var ut=new SpeechSynthesisUtterance(clean.replace(/[*#_`]/g,""));ut.lang="tr-TR";window.speechSynthesis.speak(ut);}
-  return r;
-};
+window.addReqFromChat=async function(name,btn){btn.disabled=true;btn.textContent="Ekleniyor…";var res=await sb.from("product_requests").insert({name:name,image_url:"",description:"ZT Asistan talebi"}).select().single();if(!res.error){if(res.data){try{await sb.from("product_request_votes").insert({request_id:res.data.id,voter_id:getVoterId()});}catch(_){}}btn.textContent="✓ Oylamaya Eklendi";btn.style.background="#2a8a4a";showToast("🗳️ "+name+" oylama listesine eklendi!");if(typeof loadPublicRequests==="function")loadPublicRequests();}else{btn.disabled=false;btn.textContent="Hata oluştu";}};
+window.appendZTMessage=function(s,txt,typ,img){var l=document.getElementById("ztChatMessages"),r=document.createElement("div"),u=s==="user";r.style.cssText="align-self:"+(u?"flex-end":"flex-start")+";max-width:88%;background:"+(u?"#2B241D":"#fff")+";color:"+(u?"#fff":"#2B241D")+";border:"+(u?"none":"1px solid #EAD4C5")+";padding:10px 13px;border-radius:14px;";if(typ){var em=document.createElement("em");em.textContent="Analiz ediliyor…";r.appendChild(em);l.appendChild(r);l.scrollTop=l.scrollHeight;return r;}if(img){var pImg=document.createElement("img");pImg.src=img;pImg.style.cssText="width:110px;height:110px;object-fit:cover;border-radius:8px;margin-bottom:6px;display:block;";r.appendChild(pImg);}var reTalep=new RegExp("\\x5b\\x5bTALEP:([^\\x5d]+)\\x5d\\x5d"),reClean=new RegExp("\\x5b\\x5b(?:URUN|TALEP):[^\\x5d]+\\x5d\\x5d","g"),reBold=new RegExp("\\x2a\\x2a(.+?)\\x2a\\x2a","g"),raw=String(txt||""),m=raw.match(reTalep),clean=raw.replace(reClean,"").trim(),span=document.createElement("div");span.innerHTML=escapeHtml(clean).replace(reBold,"\x3cb\x3e$1\x3c/b\x3e").replace(/\n/g,"\x3cbr\x3e");r.appendChild(span);if(!u&&m&&m.at(1)){var rn=m.at(1).trim(),b=document.createElement("button");b.type="button";b.textContent='🗳️ "'+rn+'" Oylamaya Ekle';b.style.cssText="margin-top:8px;width:100%;background:#C1443C;color:#fff;padding:8px;border-radius:8px;font-weight:600;font-size:12px;";b.onclick=function(){addReqFromChat(rn,b);};r.appendChild(b);}if(!u&&Array.isArray(products)){var low=clean.toLocaleLowerCase("tr");products.filter(function(p){return p.name&&p.name.length>=4&&low.includes(p.name.toLocaleLowerCase("tr"));}).slice(0,3).forEach(function(p){var c=document.createElement("div");c.style.cssText="display:flex;align-items:center;gap:8px;background:#FFFDF9;border:1px solid #EAD4C5;border-radius:10px;padding:7px;margin-top:8px;";var im=document.createElement("img");im.src=(Array.isArray(p.images)&&p.images.at(0))?p.images.at(0):(p.image_url||"");im.style.cssText="width:44px;height:44px;object-fit:cover;border-radius:6px;cursor:pointer;";im.onclick=function(){openProductDetail(p.id);};var inf=document.createElement("div");inf.style.cssText="flex:1;min-width:0;cursor:pointer;font-size:12px;";inf.onclick=function(){openProductDetail(p.id);};inf.textContent=p.name+" • "+formatPrice(p.price);var btn=document.createElement("button");btn.type="button";btn.textContent=(p.stock!==null&&p.stock<=0)?"İste":"+ Sepet";btn.style.cssText="background:#2B241D;color:#fff;border-radius:8px;padding:6px 10px;font-size:11px;";btn.onclick=function(){(p.stock!==null&&p.stock<=0)?requestRestockProduct(p.id):addToCart(p.id);};c.append(im,inf,btn);r.appendChild(c);});}l.appendChild(r);l.scrollTop=l.scrollHeight;if(!u&&ztTts&&window.speechSynthesis){window.speechSynthesis.cancel();var ut=new SpeechSynthesisUtterance(clean.replace(new RegExp("[\\x2a#_`]","g"),""));ut.lang="tr-TR";window.speechSynthesis.speak(ut);}return r;};
 
-window.sendZTMessage=async function(txt){
-  var c=(txt||"").trim(),b64=ztImgB64,iu=ztImgUrl;
-  if(!c&&!b64)return;
-  clearZTChatImage();
-  appendZTMessage("user",c||"📷 Bu ürün katalogda var mı?",false,iu);
-  var tp=appendZTMessage("bot","",true),rep=null;
-  var list=Array.isArray(products)?products:[];
-  var cat="";
-  if(b64){
-    cat=list.map(function(p){
-      var st=(p.stock!==null&&p.stock<=0)?"Tükendi":"Stokta";
-      return "- "+p.name+" ("+(p.category||"Genel")+"): "+formatPrice(p.price)+" ["+st+"]";
-    }).join("\n");
-  }else{
-    var words=c.toLocaleLowerCase("tr").split(/[^a-zçğıöşü0-9]+/).filter(function(w){return w.length>=3;});
-    var ranked=list.map(function(p){
-      var hay=(p.name+" "+(p.category||"")+" "+(p.description||"")).toLocaleLowerCase("tr");
-      var sc=(p.stock===null||p.stock>0)?1:0;
-      words.forEach(function(w){if(hay.includes(w))sc+=5;});
-      return {p:p,sc:sc};
-    }).sort(function(a,b){return b.sc-a.sc;}).slice(0,25);
-    cat=ranked.map(function(x){
-      var p=x.p,st=(p.stock!==null&&p.stock<=0)?"Tükendi":(p.stock?"Stok:"+p.stock:"Stokta");
-      return "- "+p.name+" ("+(p.category||"Genel")+"): "+formatPrice(p.price)+" ["+st+"]"+(p.description?" | "+p.description.slice(0,80):"");
-    }).join("\n");
-  }
-  try{
-    var res=await sb.functions.invoke("zt-asistan",{body:{message:c||"Bu fotoğraftaki ürün katalogda var mı?",catalogContext:cat,imageBase64:b64}});
-    if(!res.error&&res.data&&res.data.reply)rep=res.data.reply;
-  }catch(_){}
-  if(tp)tp.remove();
-  appendZTMessage("bot",rep||"Fotoğraf şu an incelenemedi, lütfen tekrar deneyin veya ürün adını yazın.");
-};
-
-
-};
-(function(){
-  var b=document.getElementById("ztChatBox");
-  if(!b||!b.firstElementChild)return;
-  var h=b.firstElementChild,sx=0,sy=0,il=0,it=0;
-  h.style.cursor="grab";h.style.userSelect="none";
-  var down=function(e){
-    if(e.target.tagName==="BUTTON")return;
-    var p=e.touches?e.touches[0]:e,r=b.getBoundingClientRect();
-    b.style.bottom="auto";b.style.right="auto";b.style.left=r.left+"px";b.style.top=r.top+"px";
-    sx=p.clientX;sy=p.clientY;il=r.left;it=r.top;
-    document.addEventListener("mousemove",move);document.addEventListener("mouseup",up);
-    document.addEventListener("touchmove",move,{passive:false});document.addEventListener("touchend",up);
-  };
-  var move=function(e){
-    if(e.cancelable)e.preventDefault();
-    var p=e.touches?e.touches[0]:e;
-    b.style.left=Math.max(0,Math.min(il+(p.clientX-sx),window.innerWidth-b.offsetWidth))+"px";
-    b.style.top=Math.max(0,Math.min(it+(p.clientY-sy),window.innerHeight-b.offsetHeight))+"px";
-  };
-  var up=function(){
-    document.removeEventListener("mousemove",move);document.removeEventListener("mouseup",up);
-    document.removeEventListener("touchmove",move);document.removeEventListener("touchend",up);
-  };
-  h.addEventListener("mousedown",down);h.addEventListener("touchstart",down,{passive:true});
-})();
 
 </script>
 
