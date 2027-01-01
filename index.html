@@ -341,7 +341,7 @@
   <section class="hero">
     <div class="eyebrow">Önce Sen :)</div>
     <h1 style="font-size: clamp(25px, 3.8vw, 38px); font-weight: 700; color: var(--ink); line-height: 1.22; margin: 0 0 16px;">
-      <span style="display: block; font-size: 0.78em; letter-spacing: 0.02em;">TÜPRAŞ ÇALIŞANLARINA ÖZEL</span>
+      <span style="display: block; font-size: 0.78em; letter-spacing: 0.02em;">İŞ ARKADAŞLARIMIZA ÖZEL</span>
       ZTConsept Yapay Zeka Destekli<br>Web Sitemize Hoş Geldiniz
     </h1>
     <p>Kataloğa göz at, sepetine ekle, tek tıkla WhatsApp üzerinden bize ulaş — siparişini biz onaylayalım.</p>
@@ -388,7 +388,8 @@
   </main>
 
   <footer>
-    ztconsept © 2026 · Siparişleriniz için WhatsApp üzerinden bizimle iletişime geçebilirsiniz.
+    <div id="publicMarketBar" style="display:none;max-width:1180px;margin:0 auto 14px;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;"></div>
+    ztconsept © 2027 · Siparişleriniz için WhatsApp üzerinden bizimle iletişime geçebilirsiniz.
   </footer>
 </div>
 
@@ -453,7 +454,6 @@
       </div>
       <div id="ztMarketBody" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;"></div>
       <div id="ztHolidayInfo" style="margin-top:12px;font-size:13px;color:var(--ink-soft);line-height:1.6;"></div>
-      <div style="font-size:11px;color:var(--ink-soft);margin-top:8px;">Kaynak: finans.truncgil.com (döviz/altın) · date.nager.at (resmi tatiller) · Bilgi amaçlıdır, fiyatlandırma için tek referans değildir.</div>
     </div>
 
     <div class="stat-card" style="margin-bottom:24px;">
@@ -2627,7 +2627,7 @@ window.fillProductWithZT = async function () {
     if (desc) lines.push(desc);
     lines.push(`💰 ${fmt(p.price)}`);
     if (p.stock !== null && p.stock !== undefined && p.stock > 0 && p.stock <= 3) lines.push(`⚠️ Son ${p.stock} adet`);
-    lines.push("🤝 Tüpraş'ta elden teslim • Ödeme: peşin / maaşta / ikramiyeli ay");
+    lines.push("🤝 İş yerinde elden teslim • Ödeme: peşin / maaşta / ikramiyeli ay");
     return lines.join("\n");
   }
   function ensureShareModal(){
@@ -3476,7 +3476,7 @@ window.handleZTSubmit=function(e){e.preventDefault();var i=document.getElementBy
     </style></head><body>
     <div class="noprint"><button onclick="window.print()">🖨️ Yazdır / PDF</button></div>
     <div class="head">
-      <div><h1>ztconsept — Teslimat Listesi</h1><div class="muted">Tüpraş iş yerinde elden teslim · ${orders.length} sipariş</div></div>
+      <div><h1>ztconsept — Teslimat Listesi</h1><div class="muted">İş yerinde elden teslim · ${orders.length} sipariş</div></div>
       <div class="muted">Düzenleme tarihi: ${new Date().toLocaleDateString("tr-TR")}</div>
     </div>
     <table>
@@ -3509,7 +3509,7 @@ window.handleZTSubmit=function(e){e.preventDefault();var i=document.getElementBy
 /* ===== Admin: Güncel Piyasa (döviz/altın) ve Resmi Tatil Bilgisi — ücretsiz açık API'ler ===== */
 (function(){
   "use strict";
-  const MARKET_KEY = "zt_market_cache_v1";
+  const MARKET_KEY = "zt_market_cache_v2";
   const MARKET_TTL = 30 * 60 * 1000;
   const TR_SOURCE = "https://finans.truncgil.com/today.json";
 
@@ -3580,6 +3580,22 @@ window.handleZTSubmit=function(e){e.preventDefault();var i=document.getElementBy
     hint.textContent = parts.length ? `💱 Güncel kur (bilgi): ${parts.join(" · ")}` : "";
   }
 
+  function holidayText(holidays){
+    if (!holidays || !holidays.length) return "";
+    const t = new Date(); t.setHours(0,0,0,0);
+    return holidays.map(h => {
+      const d = new Date(h.date + "T00:00:00");
+      const days = Math.round((d - t) / 86400000);
+      const when = days === 0 ? "bugün" : days === 1 ? "yarın" : `${days} gün sonra`;
+      return `<span style="white-space:nowrap;">${d.toLocaleDateString("tr-TR")} ${escapeHtml(h.name)} <span style="color:var(--ink-soft);">(${when})</span></span>`;
+    }).join(" · ");
+  }
+
+  function changeIsUp(change){
+    const num = parseFloat(String(change || "").replace(",", ".").replace(/[^\d.-]/g, ""));
+    return !(String(change || "").trim().startsWith("-") || (isFinite(num) && num < 0));
+  }
+
   function renderMarket(market, holidays){
     const card = document.getElementById("ztMarketCard");
     if (!card || !market || !market.items || !market.items.length) return;
@@ -3590,48 +3606,86 @@ window.handleZTSubmit=function(e){e.preventDefault();var i=document.getElementBy
     if (body){
       body.innerHTML = market.items.map(it => {
         const change = it.change || "";
-        const up = !change.trim().startsWith("-");
+        const up = changeIsUp(change);
+        const hasBuy = it.buy !== null && it.buy !== undefined && isFinite(it.buy);
         return `<div style="background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;">
           <div style="font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">${escapeHtml(it.label)}</div>
           <div style="font-family:'Fraunces',serif;font-size:20px;font-weight:600;">${fmtRate(it.sell)}</div>
-          <div style="font-size:11.5px;color:var(--ink-soft);margin-top:2px;">Alış ${fmtRate(it.buy)}${change ? ` · <span style="color:${up ? "#2a8a4a" : "var(--accent-dark)"};font-weight:700;">${escapeHtml(change)}</span>` : ""}</div>
+          <div style="font-size:11.5px;color:var(--ink-soft);margin-top:2px;">${hasBuy ? `Alış ${fmtRate(it.buy)}` : ""}${change ? `${hasBuy ? " · " : ""}<span style="color:${up ? "#2a8a4a" : "var(--accent-dark)"};font-weight:700;">${escapeHtml(change)}</span>` : ""}</div>
         </div>`;
       }).join("");
     }
     const hol = document.getElementById("ztHolidayInfo");
     if (hol){
-      if (!holidays || !holidays.length){ hol.innerHTML = ""; }
-      else {
-        const t = new Date(); t.setHours(0,0,0,0);
-        hol.innerHTML = "🗓️ <b>Yaklaşan resmi tatiller:</b> " + holidays.map(h => {
-          const d = new Date(h.date + "T00:00:00");
-          const days = Math.round((d - t) / 86400000);
-          const when = days === 0 ? "bugün" : days === 1 ? "yarın" : `${days} gün sonra`;
-          return `<span style="white-space:nowrap;">${d.toLocaleDateString("tr-TR")} ${escapeHtml(h.name)} <span style="color:var(--ink-soft);">(${when})</span></span>`;
-        }).join(" · ");
-      }
+      const txt = holidayText(holidays);
+      hol.innerHTML = txt ? "🗓️ <b>Yaklaşan resmi tatiller:</b> " + txt : "";
     }
     updateRateHint(market);
+  }
+
+  async function fetchMarketViaEdge(){
+    const { data, error } = await sb.functions.invoke("zt-asistan", { body: { type: "market" } });
+    if (error) throw error;
+    if (!data || !Array.isArray(data.items) || !data.items.length) throw new Error("market verisi bos");
+    return {
+      market: { updated: String(data.updated || ""), items: data.items },
+      holidays: Array.isArray(data.holidays) ? data.holidays : []
+    };
+  }
+
+  async function getMarketData(force){
+    let cached = null;
+    try{ cached = JSON.parse(localStorage.getItem(MARKET_KEY) || "null"); }catch(_){}
+    if (!force && cached && cached.ts && Date.now() - cached.ts < MARKET_TTL && cached.market && cached.market.items && cached.market.items.length){
+      return { market: cached.market, holidays: cached.holidays || [] };
+    }
+    let result = null;
+    // 1) Sunucu üzerinden tek istek (Brent petrol dahil)
+    try{ result = await fetchMarketViaEdge(); }catch(_){}
+    // 2) Yedek: doğrudan açık veriler (Dolar/Euro/Sterlin/Gram Altın + tatiller)
+    if (!result){
+      try{
+        const [market, holidays] = await Promise.all([fetchMarket(), fetchHolidays().catch(() => [])]);
+        if (market.items.length) result = { market, holidays };
+      }catch(e){ console.warn("Piyasa verisi alinamadi:", e); }
+    }
+    if (!result) return null;
+    try{ localStorage.setItem(MARKET_KEY, JSON.stringify({ ts: Date.now(), market: result.market, holidays: result.holidays })); }catch(_){}
+    return result;
   }
 
   window.loadMarketInfo = async function(){
     const card = document.getElementById("ztMarketCard");
     if (!card) return;
-    let cached = null;
-    try{ cached = JSON.parse(localStorage.getItem(MARKET_KEY) || "null"); }catch(_){}
-    if (cached && cached.ts && Date.now() - cached.ts < MARKET_TTL && cached.market && cached.market.items && cached.market.items.length){
-      renderMarket(cached.market, cached.holidays || []);
-      return;
-    }
-    try{
-      const [market, holidays] = await Promise.all([fetchMarket(), fetchHolidays().catch(() => [])]);
-      if (!market.items.length) return;
-      try{ localStorage.setItem(MARKET_KEY, JSON.stringify({ ts: Date.now(), market, holidays })); }catch(_){}
-      renderMarket(market, holidays);
-    }catch(e){
-      console.warn("Piyasa verisi alinamadi:", e);
-    }
+    const data = await getMarketData();
+    if (!data) return;
+    renderMarket(data.market, data.holidays);
   };
+
+  // Müşteri sayfası: Dolar kuru + yaklaşan resmi tatiller (footer üstü şerit)
+  window.loadPublicMarketInfo = async function(){
+    const bar = document.getElementById("publicMarketBar");
+    if (!bar) return;
+    const data = await getMarketData();
+    if (!data) return;
+    const usd = data.market.items.find(x => x.key === "USD");
+    const chips = [];
+    if (usd && isFinite(usd.sell)){
+      const change = usd.change || "";
+      const up = changeIsUp(change);
+      chips.push(`<span style="display:inline-flex;align-items:center;gap:6px;background:var(--bg-card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:12.5px;font-weight:600;">💵 Dolar: ${fmtRate(usd.sell)}${change ? ` <span style="color:${up ? "#2a8a4a" : "var(--accent-dark)"};">${escapeHtml(change)}</span>` : ""}</span>`);
+    }
+    const holTxt = holidayText(data.holidays);
+    if (holTxt){
+      chips.push(`<span style="display:inline-flex;align-items:center;gap:6px;background:var(--bg-card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:12.5px;font-weight:600;flex-wrap:wrap;justify-content:center;">🗓️ Resmi tatiller: ${holTxt}</span>`);
+    }
+    if (!chips.length) return;
+    bar.innerHTML = chips.join("");
+    bar.style.display = "flex";
+  };
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function(){ loadPublicMarketInfo().catch(() => {}); });
+  else loadPublicMarketInfo().catch(() => {});
 })();
 </script>
 </body>
