@@ -3830,170 +3830,116 @@ window.fillProductWithZT = async function () {
 
 })();
 </script>
-  <div id="ztChatBox" style="display:none;position:fixed;bottom:24px;right:24px;width:min(390px,calc(100vw - 24px));max-height:580px;background:#FFFFFF;border:1px solid #EAD4C5;border-radius:18px;box-shadow:0 18px 42px rgba(43,36,29,.25);z-index:95;flex-direction:column;overflow:hidden;font-family:'Work Sans',sans-serif;">
-  <div id="ztChatHeader" style="background:#2B241D;color:#FFFFFF;padding:13px 16px;display:flex;align-items:center;justify-content:space-between;cursor:grab;user-select:none;gap:8px;">
-    <div>
-      <div style="font-weight:700;font-size:15px;">✨ ZT Asistan</div>
-      <div style="font-size:11px;opacity:.8;">Sesli &amp; Görselli Katalog Yardımcısı</div>
-    </div>
-    <div style="display:flex;align-items:center;gap:6px;">
-      <button type="button" id="ztTtsBtn" onclick="toggleZTTts()" title="Sesli Yanıtı Aç/Kapat" style="background:rgba(255,255,255,.15);color:#FFFFFF;border-radius:999px;padding:4px 9px;font-size:13px;cursor:pointer;">🔇</button>
-      <button type="button" onclick="toggleZTChat(false)" style="background:none;color:#FFFFFF;font-size:18px;padding:4px 6px;cursor:pointer;">✕</button>
+</html>
+<div id="ztChatBox" style="display:none;position:fixed;bottom:24px;right:24px;width:min(390px,calc(100vw - 24px));max-height:580px;background:#fff;border:1px solid #EAD4C5;border-radius:18px;box-shadow:0 18px 42px rgba(43,36,29,.25);z-index:95;flex-direction:column;overflow:hidden;font-family:'Work Sans',sans-serif;">
+  <div style="background:#2B241D;color:#fff;padding:13px 16px;display:flex;align-items:center;justify-content:space-between;">
+    <div><b style="font-size:15px;">✨ ZT Asistan</b><div style="font-size:11px;opacity:.8;">Sesli &amp; Görselli Katalog Yardımcısı</div></div>
+    <div style="display:flex;gap:6px;">
+      <button type="button" id="ztTtsBtn" onclick="toggleZTTts()" style="background:rgba(255,255,255,.15);color:#fff;border-radius:999px;padding:4px 9px;font-size:13px;">🔇</button>
+      <button type="button" onclick="toggleZTChat(false)" style="background:none;color:#fff;font-size:18px;">✕</button>
     </div>
   </div>
-  <div id="ztChatMessages" style="flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px;max-height:360px;font-size:13.5px;line-height:1.45;background:#FCD5B8;"></div>
+  <div id="ztChatMessages" style="flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px;max-height:360px;font-size:13.5px;background:#FCD5B8;"></div>
   <div id="ztQuickReplies" style="padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid #ECE6D8;background:#FAF7F0;"></div>
-  <div id="ztChatImgBar" style="display:none;padding:6px 12px;background:#FFF8F3;border-top:1px solid #EAD4C5;align-items:center;justify-content:space-between;gap:8px;">
-    <div style="display:flex;align-items:center;gap:8px;">
-      <img id="ztChatImgPreview" src="" style="width:38px;height:38px;object-fit:cover;border-radius:6px;border:1px solid #EAD4C5;">
-      <span style="font-size:12px;color:#6B6152;">Fotoğraf katalogda aranacak</span>
-    </div>
-    <button type="button" onclick="clearZTChatImage()" style="background:none;color:#C1443C;font-weight:700;font-size:14px;cursor:pointer;">✕</button>
+  <div id="ztChatImgBar" style="display:none;padding:6px 12px;background:#FFF8F3;border-top:1px solid #EAD4C5;align-items:center;justify-content:space-between;">
+    <div style="display:flex;align-items:center;gap:8px;"><img id="ztChatImgPreview" src="" style="width:36px;height:36px;object-fit:cover;border-radius:6px;"><span style="font-size:12px;color:#6B6152;">Fotoğraf aranacak</span></div>
+    <button type="button" onclick="clearZTChatImage()" style="background:none;color:#C1443C;font-weight:700;">✕</button>
   </div>
-  <form onsubmit="handleZTSubmit(event)" style="display:flex;gap:6px;padding:10px 12px;border-top:1px solid #EAD4C5;background:#FFFFFF;align-items:center;">
+  <form onsubmit="handleZTSubmit(event)" style="display:flex;gap:6px;padding:10px 12px;border-top:1px solid #EAD4C5;background:#fff;align-items:center;">
     <input type="file" id="ztChatFileInput" accept="image/*" style="display:none;" onchange="handleZTChatImage(event)">
-    <button type="button" onclick="document.getElementById('ztChatFileInput').click()" title="Fotoğraf ile Ara" style="background:#FAF7F0;border:1px solid #EAD4C5;color:#2B241D;width:36px;height:36px;border-radius:10px;font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;">📷</button>
-    <button type="button" id="ztMicBtn" onclick="toggleZTVoice()" title="Sesli Sor" style="background:#FAF7F0;border:1px solid #EAD4C5;color:#2B241D;width:36px;height:36px;border-radius:10px;font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;">🎙️</button>
-    <input id="ztChatInput" type="text" placeholder="Yaz, konuş veya foto yükle..." autocomplete="off" style="flex:1;min-width:0;padding:9px 11px;border:1px solid #EAD4C5;border-radius:10px;font-family:inherit;font-size:13.5px;background:#fff;color:#2B241D;">
-    <button type="submit" style="background:#C1443C;color:#fff;padding:0 14px;height:36px;border-radius:10px;font-weight:600;font-size:13px;flex-shrink:0;cursor:pointer;">Gönder</button>
+    <button type="button" onclick="document.getElementById('ztChatFileInput').click()" style="background:#FAF7F0;border:1px solid #EAD4C5;width:36px;height:36px;border-radius:10px;font-size:16px;">📷</button>
+    <button type="button" id="ztMicBtn" onclick="toggleZTVoice()" style="background:#FAF7F0;border:1px solid #EAD4C5;width:36px;height:36px;border-radius:10px;font-size:16px;">🎙️</button>
+    <input id="ztChatInput" type="text" placeholder="Yaz, konuş veya foto yükle..." autocomplete="off" style="flex:1;min-width:0;padding:9px 11px;border:1px solid #EAD4C5;border-radius:10px;font-size:13.5px;">
+    <button type="submit" style="background:#C1443C;color:#fff;padding:0 14px;height:36px;border-radius:10px;font-weight:600;font-size:13px;">Gönder</button>
   </form>
 </div>
 <script>
-window.ztInitialized = false;
-window.ztChatImageB64 = null;
-window.ztChatImageUrl = null;
-window.ztTtsEnabled = false;
-window.ztRecognition = null;
-window.ztIsListening = false;
-
-window.ZT_QUICK_REPLIES = new Array(
-  { label: "⚖️ Ürün Karşılaştır", msg: "Katalogdaki en popüler 2 ürünü fiyat ve özellik olarak karşılaştırır mısın?" },
-  { label: "🎁 Hediye Öner", msg: "1000 TL bütçeye kadar alınabilecek en mantıklı hediye seçenekleri neler?" },
-  { label: "💳 Ödeme & Teslimat", msg: "Ödeme seçenekleri ve teslimat nasıl oluyor?" },
-  { label: "📦 Tüm Ürünler", msg: "Şu an katalogda hangi ürünler ve fiyatlar var?" }
-);
-
-window.toggleZTChat = function(force){
-  var b = document.getElementById("ztChatBox");
-  if(!b) return;
-  var open = typeof force === "boolean" ? force : (b.style.display === "none" || b.style.display === "");
-  b.style.display = open ? "flex" : "none";
-  if(open && !window.ztInitialized){
-    window.ztInitialized = true;
-    var w = document.getElementById("ztQuickReplies");
-    if(w){
-      w.innerHTML = window.ZT_QUICK_REPLIES.map(function(it, idx){
-        return '\x3cbutton type="button" onclick="sendZTMessage(ZT_QUICK_REPLIES.at(' + idx + ').msg)" style="background:#FFFFFF;border:1px solid #EAD4C5;color:#2B241D;border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:600;cursor:pointer;"\x3e' + it.label + '\x3c/button\x3e';
-      }).join("");
-    }
-    appendZTMessage("bot", "Merhaba! Ben ZT Asistan. 🎙️ Mikrofona basarak konuşabilir, 📷 fotoğraf yükleyip katalogda arayabilir veya ürünleri karşılaştırmamı isteyebilirsin.");
+var ztInit=false,ztImgB64=null,ztImgUrl=null,ztTts=false,ztRec=null,ztListen=false;
+var ZT_QR=[
+  {l:"⚖️ Karşılaştır",m:"En popüler 2 ürünü fiyat ve özellik olarak karşılaştırır mısın?"},
+  {l:"🎁 Hediye Öner",m:"1000 TL bütçeye kadar alınabilecek en mantıklı hediye seçenekleri neler?"},
+  {l:"💳 Ödeme",m:"Ödeme seçenekleri ve teslimat nasıl oluyor?"},
+  {l:"📦 Ürünler",m:"Katalogda hangi ürünler ve fiyatlar var?"}
+];
+window.toggleZTChat=function(f){
+  var b=document.getElementById("ztChatBox");if(!b)return;
+  var o=typeof f==="boolean"?f:(b.style.display==="none"||b.style.display==="");
+  b.style.display=o?"flex":"none";
+  if(o&&!ztInit){
+    ztInit=true;
+    var w=document.getElementById("ztQuickReplies");
+    if(w)w.innerHTML=ZT_QR.map(function(x,i){return '<button type="button" onclick="sendZTMessage(ZT_QR['+i+'].m)" style="background:#fff;border:1px solid #EAD4C5;border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:600;">'+x.l+'</button>';}).join("");
+    appendZTMessage("bot","Merhaba! 🎙️ Mikrofona basarak konuşabilir, 📷 fotoğraf yükleyip arayabilir veya ürünleri karşılaştırmamı isteyebilirsin.");
   }
 };
-
-window.toggleZTTts = function(){
-  window.ztTtsEnabled = !window.ztTtsEnabled;
-  var btn = document.getElementById("ztTtsBtn");
-  if(btn) btn.textContent = window.ztTtsEnabled ? "🔊" : "🔇";
-  if(!window.ztTtsEnabled && window.speechSynthesis) window.speechSynthesis.cancel();
-  showToast(window.ztTtsEnabled ? "🔊 Sesli yanıt açıldı" : "🔇 Sesli yanıt kapatıldı");
+window.toggleZTTts=function(){
+  ztTts=!ztTts;var b=document.getElementById("ztTtsBtn");if(b)b.textContent=ztTts?"🔊":"🔇";
+  if(!ztTts&&window.speechSynthesis)window.speechSynthesis.cancel();
+  showToast(ztTts?"🔊 Sesli yanıt açıldı":"🔇 Sesli yanıt kapatıldı");
 };
-
-window.speakZTText = function(text){
-  if(!window.ztTtsEnabled || !window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
-  var reTag = new RegExp("\\x5b\\x5b.*?\\x5d\\x5d", "g");
-  var reMd = new RegExp("[\\x2a#_`]", "g");
-  var clean = String(text || "").replace(reTag, "").replace(reMd, "").trim();
-  if(!clean) return;
-  var utt = new SpeechSynthesisUtterance(clean);
-  utt.lang = "tr-TR";
-  utt.rate = 1.05;
-  window.speechSynthesis.speak(utt);
+window.toggleZTVoice=function(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR)return showToast("Tarayıcınız sesli komutu desteklemiyor");
+  var mb=document.getElementById("ztMicBtn");
+  if(ztListen&&ztRec){ztRec.stop();return;}
+  ztRec=new SR();ztRec.lang="tr-TR";
+  ztRec.onstart=function(){ztListen=true;if(mb){mb.style.background="#C1443C";mb.style.color="#fff";mb.textContent="⏹️";}showToast("🎙️ Dinliyorum...");};
+  ztRec.onresult=function(e){var t=e.results[0][0].transcript;if(t){ztTts=true;var tb=document.getElementById("ztTtsBtn");if(tb)tb.textContent="🔊";sendZTMessage(t);}};
+  ztRec.onerror=function(){showToast("Ses algılanamadı");};
+  ztRec.onend=function(){ztListen=false;if(mb){mb.style.background="#FAF7F0";mb.style.color="#2B241D";mb.textContent="🎙️";}};
+  ztRec.start();
 };
-
-window.toggleZTVoice = function(){
-  var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if(!SpeechRec){ showToast("Tarayıcınız sesli komutu desteklemiyor"); return; }
-  var micBtn = document.getElementById("ztMicBtn");
-  if(window.ztIsListening && window.ztRecognition){ window.ztRecognition.stop(); return; }
-  window.ztRecognition = new SpeechRec();
-  window.ztRecognition.lang = "tr-TR";
-  window.ztRecognition.onstart = function(){
-    window.ztIsListening = true;
-    if(micBtn){ micBtn.style.background = "#C1443C"; micBtn.style.color = "#fff"; micBtn.textContent = "⏹️"; }
-    showToast("🎙️ Dinliyorum, konuşabilirsiniz...");
-  };
-  window.ztRecognition.onresult = function(e){
-    var transcript = e.results.item(0).item(0).transcript;
-    if(transcript){
-      window.ztTtsEnabled = true;
-      var ttsBtn = document.getElementById("ztTtsBtn");
-      if(ttsBtn) ttsBtn.textContent = "🔊";
-      sendZTMessage(transcript);
-    }
-  };
-  window.ztRecognition.onerror = function(){ showToast("Ses algılanamadı, tekrar deneyin"); };
-  window.ztRecognition.onend = function(){
-    window.ztIsListening = false;
-    if(micBtn){ micBtn.style.background = "#FAF7F0"; micBtn.style.color = "#2B241D"; micBtn.textContent = "🎙️"; }
-  };
-  window.ztRecognition.start();
+window.handleZTChatImage=function(ev){
+  var f=ev.target.files&&ev.target.files[0];ev.target.value="";if(!f)return;
+  var r=new FileReader();
+  r.onload=function(e){
+    var img=new Image();
+    img.onload=function(){
+      var cv=document.createElement("canvas"),sc=Math.min(1,700/Math.max(img.width,img.height));
+      cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);
+      cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+      var u=cv.toDataURL("image/jpeg",0.8);ztImgUrl=u;ztImgB64=u.split(",")[1];
+      document.getElementById("ztChatImgPreview").src=u;
+      document.getElementById("ztChatImgBar").style.display="flex";
+    };img.src=e.target.result;
+  };r.readAsDataURL(f);
 };
-
-window.handleZTChatImage = function(event){
-  var file = event.target.files && event.target.files.item(0);
-  event.target.value = "";
-  if(!file) return;
-  var reader = new FileReader();
-  reader.onload = function(e){
-    var img = new Image();
-    img.onload = function(){
-      var cv = document.createElement("canvas");
-      var sc = Math.min(1, 700 / Math.max(img.width, img.height));
-      cv.width = Math.round(img.width * sc);
-      cv.height = Math.round(img.height * sc);
-      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
-      var dataUrl = cv.toDataURL("image/jpeg", 0.8);
-      window.ztChatImageUrl = dataUrl;
-      window.ztChatImageB64 = dataUrl.split(",").at(1);
-      document.getElementById("ztChatImgPreview").src = dataUrl;
-      document.getElementById("ztChatImgBar").style.display = "flex";
-      document.getElementById("ztChatInput").focus();
-    };
-    img.src = e.target.result;
-  };
-  reader.readAsDataURL(file);
+window.clearZTChatImage=function(){ztImgB64=null;ztImgUrl=null;var b=document.getElementById("ztChatImgBar");if(b)b.style.display="none";};
+window.addReqFromChat=async function(name,btn){
+  btn.disabled=true;btn.textContent="Ekleniyor…";
+  var res=await sb.from("product_requests").insert({name:name,image_url:"",description:"ZT Asistan talebi"}).select().single();
+  if(!res.error){
+    if(res.data)try{await sb.from("product_request_votes").insert({request_id:res.data.id,voter_id:getVoterId()});}catch(_){}
+    btn.textContent="✓ Oylamaya Eklendi";btn.style.background="#2a8a4a";
+    showToast("🗳️ "+name+" oylama listesine eklendi!");
+    if(typeof loadPublicRequests==="function")loadPublicRequests();
+  }else{btn.disabled=false;btn.textContent="Hata oluştu";}
 };
-
-window.clearZTChatImage = function(){
-  window.ztChatImageB64 = null;
-  window.ztChatImageUrl = null;
-  var bar = document.getElementById("ztChatImgBar");
-  if(bar) bar.style.display = "none";
-};
-
-window.addVisualRequestFromChat = async function(productName, btnEl){
-  if(btnEl){ btnEl.disabled = true; btnEl.textContent = "Ekleniyor…"; }
-  try{
-    var res = await sb.from("product_requests").insert({ name: productName, image_url: "", description: "ZT Asistan görsel arama talebi" }).select().single();
-    if(res.error) throw res.error;
-    if(res.data){ try { await sb.from("product_request_votes").insert({ request_id: res.data.id, voter_id: getVoterId() }); } catch(_){} }
-    if(btnEl){ btnEl.textContent = "✓ Oylama Listesine Eklendi"; btnEl.style.background = "#2a8a4a"; }
-    showToast('🗳️ "' + productName + '" oylama listesine eklendi!');
-    if(typeof loadPublicRequests === "function") await loadPublicRequests();
-  }catch(e){
-    if(btnEl){ btnEl.disabled = false; btnEl.textContent = "Tekrar Dene"; }
-    showToast("Eklenirken bir hata oluştu");
+window.appendZTMessage=function(s,txt,typ,img){
+  var l=document.getElementById("ztChatMessages"),r=document.createElement("div"),u=s==="user";
+  r.style.cssText="align-self:"+(u?"flex-end":"flex-start")+";max-width:88%;background:"+(u?"#2B241D":"#fff")+";color:"+(u?"#fff":"#2B241D")+";border:"+(u?"none":"1px solid #EAD4C5")+";padding:10px 13px;border-radius:14px;";
+  if(typ){r.innerHTML="<em>Analiz ediliyor…</em>";l.appendChild(r);l.scrollTop=l.scrollHeight;return r;}
+  var raw=String(txt||""),m=raw.match(/\[\[TALEP:([^\]]+)\]\]/),clean=raw.replace(/\[\[(?:URUN|TALEP):[^\]]+\]\]/g,"").trim();
+  r.innerHTML=(img?'<img src="'+img+'" style="width:110px;height:110px;object-fit:cover;border-radius:8px;margin-bottom:6px;display:block;">':'')+escapeHtml(clean).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\n/g,"<br>");
+  if(!u&&m&&m[1]){
+    var rn=m[1].trim(),b=document.createElement("button");b.type="button";b.textContent='🗳️ "'+rn+'" Oylamaya Ekle';
+    b.style.cssText="margin-top:8px;width:100%;background:#C1443C;color:#fff;padding:8px;border-radius:8px;font-weight:600;font-size:12px;";
+    b.onclick=function(){addReqFromChat(rn,b);};r.appendChild(b);
   }
+  l.appendChild(r);l.scrollTop=l.scrollHeight;
+  if(!u&&ztTts&&window.speechSynthesis){window.speechSynthesis.cancel();var ut=new SpeechSynthesisUtterance(clean.replace(/[*#_`]/g,""));ut.lang="tr-TR";window.speechSynthesis.speak(ut);}
+  return r;
 };
+window.sendZTMessage=async function(txt){
+  var c=(txt||"").trim(),b64=ztImgB64,iu=ztImgUrl;if(!c&&!b64)return;
+  clearZTChatImage();appendZTMessage("user",c||"📷 Fotoğraf ara",false,iu);
+  var tp=appendZTMessage("bot","",true),rep=null;
+  var cat=(Array.isArray(products)?products:[]).slice(0,20).map(function(p){return "- "+p.name+" ("+(p.category||"Genel")+"): "+formatPrice(p.price)+(p.description?" | "+p.description.slice(0,80):"");}).join("\n");
+  try{var res=await sb.functions.invoke("zt-asistan",{body:{message:c,catalogContext:cat,imageBase64:b64}});if(!res.error&&res.data&&res.data.reply)rep=res.data.reply;}catch(_){}
+  if(tp)tp.remove();
+  appendZTMessage("bot",rep||"Katalogdaki ürünleri yukarıdan inceleyebilir veya WhatsApp'tan bize ulaşabilirsiniz.");
+};
+window.handleZTSubmit=function(e){e.preventDefault();var i=document.getElementById("ztChatInput");if(!i)return;var v=i.value;i.value="";sendZTMessage(v);};
+</script>
 
-window.appendZTMessage = function(sender, text, typing, imgPreview){
-  var l = document.getElementById("ztChatMessages");
-  var r = document.createElement("div");
-  var u = sender === "user";
-  r.style.cssText = "align-self:" + (u ? "flex-end" : "flex-start") + ";max-width:88%;background:" + (u ? "#2B241D" : "#FFFFFF") + ";color:" + (u ? "#FFFFFF" : "#2B241D") + ";border:" + (u ? "none" : "1px solid #EAD4C5") + ";padding:10px 13px;border-radius:14px;";
-  if(typing){ r.innerHTML = "\x3cem\x3eAnaliz ediliyor…\x3c/em\x3e"; l.appendChild(r); l.scrollTop = l.scrollHeight; return r; }
-  var html = "";
-
-</html>
 
