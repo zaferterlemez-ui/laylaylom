@@ -3882,13 +3882,38 @@ window.toggleZTVoice=function(){
   if(!SR)return showToast("Tarayıcınız sesli komutu desteklemiyor");
   var mb=document.getElementById("ztMicBtn");
   if(ztListen&&ztRec){ztRec.stop();return;}
-  ztRec=new SR();ztRec.lang="tr-TR";
-  ztRec.onstart=function(){ztListen=true;if(mb){mb.style.background="#C1443C";mb.style.color="#fff";mb.textContent="⏹️";}showToast("🎙️ Dinliyorum...");};
-  ztRec.onresult=function(e){var t=e.results[0][0].transcript;if(t){ztTts=true;var tb=document.getElementById("ztTtsBtn");if(tb)tb.textContent="🔊";sendZTMessage(t);}};
-  ztRec.onerror=function(){showToast("Ses algılanamadı");};
-  ztRec.onend=function(){ztListen=false;if(mb){mb.style.background="#FAF7F0";mb.style.color="#2B241D";mb.textContent="🎙️";}};
-  ztRec.start();
+  ztRec=new SR();
+  ztRec.lang="tr-TR";
+  ztRec.interimResults=false;
+  ztRec.maxAlternatives=1;
+  ztRec.onstart=function(){
+    ztListen=true;
+    if(mb){mb.style.background="#C1443C";mb.style.color="#fff";mb.textContent="⏹️";}
+    showToast("🎙️ Dinliyorum, konuşun...");
+  };
+  ztRec.onresult=function(e){
+    var t=e.results[0][0].transcript;
+    if(t){
+      ztTts=true;
+      var tb=document.getElementById("ztTtsBtn");
+      if(tb)tb.textContent="🔊";
+      sendZTMessage(t);
+    }
+  };
+  ztRec.onerror=function(ev){
+    var err=ev&&ev.error?ev.error:"bilinmeyen";
+    if(err==="not-allowed")showToast("⚠️ Mikrofon izni engellendi (Adres çubuğundan izin verin)");
+    else if(err==="no-speech")showToast("⚠️ Ses duyulmadı, mikrofona yakın konuşun");
+    else if(err==="audio-capture")showToast("⚠️ Cihazda mikrofon bulunamadı");
+    else showToast("⚠️ Ses hatası: "+err);
+  };
+  ztRec.onend=function(){
+    ztListen=false;
+    if(mb){mb.style.background="#FAF7F0";mb.style.color="#2B241D";mb.textContent="🎙️";}
+  };
+  try{ztRec.start();}catch(e){showToast("Mikrofon başlatılamadı: "+e.message);}
 };
+
 window.handleZTChatImage=function(ev){
   var f=ev.target.files&&ev.target.files[0];ev.target.value="";if(!f)return;
   var r=new FileReader();
