@@ -3968,24 +3968,40 @@ window.appendZTMessage=function(s,txt,typ,img){
 };
 
 window.sendZTMessage=async function(txt){
-  var c=(txt||"").trim(),b64=ztImgB64,iu=ztImgUrl;if(!c&&!b64)return;
-  clearZTChatImage();appendZTMessage("user",c||"📷 Fotoğraf ara",false,iu);
+  var c=(txt||"").trim(),b64=ztImgB64,iu=ztImgUrl;
+  if(!c&&!b64)return;
+  clearZTChatImage();
+  appendZTMessage("user",c||"📷 Bu ürün katalogda var mı?",false,iu);
   var tp=appendZTMessage("bot","",true),rep=null;
   var list=Array.isArray(products)?products:[];
-  var words=c.toLocaleLowerCase("tr").split(/[^a-zçğıöşü0-9]+/).filter(function(w){return w.length>=3;});
-  var ranked=list.map(function(p){
-    var hay=(p.name+" "+(p.category||"")+" "+(p.description||"")).toLocaleLowerCase("tr");
-    var sc=(p.stock===null||p.stock>0)?1:0;
-    words.forEach(function(w){if(hay.includes(w))sc+=5;});
-    return {p:p,sc:sc};
-  }).sort(function(a,b){return b.sc-a.sc;}).slice(0,25);
-  var cat=ranked.map(function(x){
-    var p=x.p,st=(p.stock!==null&&p.stock<=0)?"Tükendi":(p.stock?"Stok:"+p.stock:"Stokta");
-    return "- "+p.name+" ("+(p.category||"Genel")+"): "+formatPrice(p.price)+" ["+st+"]"+(p.description?" | "+p.description.slice(0,80):"");
-  }).join("\n");
-  try{var res=await sb.functions.invoke("zt-asistan",{body:{message:c,catalogContext:cat,imageBase64:b64}});if(!res.error&&res.data&&res.data.reply)rep=res.data.reply;}catch(_){}
+  var cat="";
+  if(b64){
+    cat=list.map(function(p){
+      var st=(p.stock!==null&&p.stock<=0)?"Tükendi":"Stokta";
+      return "- "+p.name+" ("+(p.category||"Genel")+"): "+formatPrice(p.price)+" ["+st+"]";
+    }).join("\n");
+  }else{
+    var words=c.toLocaleLowerCase("tr").split(/[^a-zçğıöşü0-9]+/).filter(function(w){return w.length>=3;});
+    var ranked=list.map(function(p){
+      var hay=(p.name+" "+(p.category||"")+" "+(p.description||"")).toLocaleLowerCase("tr");
+      var sc=(p.stock===null||p.stock>0)?1:0;
+      words.forEach(function(w){if(hay.includes(w))sc+=5;});
+      return {p:p,sc:sc};
+    }).sort(function(a,b){return b.sc-a.sc;}).slice(0,25);
+    cat=ranked.map(function(x){
+      var p=x.p,st=(p.stock!==null&&p.stock<=0)?"Tükendi":(p.stock?"Stok:"+p.stock:"Stokta");
+      return "- "+p.name+" ("+(p.category||"Genel")+"): "+formatPrice(p.price)+" ["+st+"]"+(p.description?" | "+p.description.slice(0,80):"");
+    }).join("\n");
+  }
+  try{
+    var res=await sb.functions.invoke("zt-asistan",{body:{message:c||"Bu fotoğraftaki ürün katalogda var mı?",catalogContext:cat,imageBase64:b64}});
+    if(!res.error&&res.data&&res.data.reply)rep=res.data.reply;
+  }catch(_){}
   if(tp)tp.remove();
-  appendZTMessage("bot",rep||"Katalogdaki ürünleri yukarıdan inceleyebilir veya WhatsApp'tan bize ulaşabilirsiniz.");
+  appendZTMessage("bot",rep||"Fotoğraf şu an incelenemedi, lütfen tekrar deneyin veya ürün adını yazın.");
+};
+
+
 };
 (function(){
   var b=document.getElementById("ztChatBox");
