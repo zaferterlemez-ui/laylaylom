@@ -3635,22 +3635,27 @@ window.addReqFromChat = async function(name, btn){
 // AI yanıt verse de vermese de ürün kartlarının (fotoğraf + Sepete Ekle) çıkmasını sağlar.
 window.ztFindProductsForQuery = function(query){
   const list = Array.isArray(products) ? products : [];
-  const STOP = ["için","veya","nasıl","hangi","fiyat","fiyatı","kaç","neler","ürün","ürünü","ürünler","alabilirim","istiyorum","varmı","var","mı","mi","mu","mü","bana","bir","çok","daha","en","ne","nedir","göster","öner","tavsiye"];
-  const words = String(query || "").toLocaleLowerCase("tr").split(/[^a-zçğıöşü0-9]+/).filter(w => w.length >= 3 && !STOP.includes(w));
+  const STOP = ["için","veya","nasıl","hangi","fiyat","fiyatı","kaç","neler","ürün","ürünü","ürünler","alabilirim","istiyorum","varmı","var","mı","mi","mu","mü","bana","bir","çok","daha","en","ne","nedir","göster","öner","tavsiye","hediye","almak","istiyorum"];
+  const norm = s => String(s || "").toLocaleLowerCase("tr").replace(/ı/g, "i");
+  const words = norm(query).split(/[^a-zçğiöşü0-9]+/).filter(w => w.length >= 3 && !STOP.includes(w));
   if (!words.length) return [];
-  return list.map(p => {
-    const name = (p.name || "").toLocaleLowerCase("tr");
-    const cat = (p.category || "").toLocaleLowerCase("tr");
-    const desc = (p.description || "").toLocaleLowerCase("tr");
-    let sc = 0;
+  const scored = list.map(p => {
+    const name = norm(p.name);
+    const cat = norm(p.category);
+    const desc = norm(p.description);
+    let sc = 0, nameHit = false;
     words.forEach(w => {
-      if (name.includes(w)) sc += 10;
+      if (name.includes(w)) { sc += 10; nameHit = true; }
       else if (cat.includes(w)) sc += 3;
       else if (desc.includes(w)) sc += 2;
     });
-    if (sc > 0 && p.stock !== null && p.stock <= 0) sc -= 1;
-    return { p, sc };
-  }).filter(x => x.sc > 0).sort((a, b) => b.sc - a.sc).slice(0, 3).map(x => x.p);
+    return { p, sc, nameHit };
+  }).filter(x => x.sc > 0);
+  // Stokta olan eşleşmeler varsa yalnızca onları göster; yoksa sadece adı eşleşen tükenen ürünü göster
+  // (açıklamada geçen kelime yüzünden tükenmiş ürün öneri kartı olarak çıkmasın)
+  const inStock = scored.filter(x => !(x.p.stock !== null && x.p.stock <= 0));
+  const pool = inStock.length ? inStock : scored.filter(x => x.nameHit);
+  return pool.sort((a, b) => b.sc - a.sc).slice(0, 3).map(x => x.p);
 };
 
 // Sohbet baloncuğu ekler. matchedProducts verilirse (veya metin ürün adı içeriyorsa) ürün kartları eklenir.
